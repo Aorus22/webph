@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { DashboardLayout } from "~/components/dashboard-layout";
+import { LocationMap } from "~/components/location-map";
 import { Button } from "~/components/ui/button";
 
 export function meta({}: Route.MetaArgs) {
@@ -52,6 +53,13 @@ export default function Home() {
     { label: "-2m", value: 5.61 },
     { label: "LIVE", value: 5.59 },
   ]);
+
+  const [mapState] = useState({
+    latitude: -6.2088,
+    longitude: 106.8456,
+    zoom: 13,
+    location: "Warehouse A",
+  });
 
   return (
     <DashboardLayout>
@@ -295,6 +303,23 @@ export default function Home() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+        </div>
+      </section>
+
+      <section className="mt-2 rounded-2xl border border-[#abadaf]/10 bg-white p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-xl font-bold text-[#2c2f31]">Location Map</h3>
+          <span className="rounded-full bg-[#005f98]/10 px-3 py-1 text-[0.65rem] font-bold tracking-widest uppercase text-[#005f98]">
+            {mapState.latitude.toFixed(4)}, {mapState.longitude.toFixed(4)}
+          </span>
+        </div>
+        <div className="h-80 overflow-hidden rounded-xl border border-[#abadaf]/15">
+          <LocationMap
+            latitude={mapState.latitude}
+            longitude={mapState.longitude}
+            zoom={mapState.zoom}
+            location={mapState.location}
+          />
         </div>
       </section>
 
