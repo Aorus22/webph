@@ -1,5 +1,5 @@
 import type { Route } from "./+types/home";
-import { useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -14,52 +14,161 @@ import {
 import { DashboardLayout } from "~/components/dashboard-layout";
 import { LocationMap } from "~/components/location-map";
 import { Button } from "~/components/ui/button";
+import type { TelemetryPoint } from "~/lib/telemetry";
+import { useTelemetryStore } from "~/store/telemetry-store";
+
+type HistoryResponse = {
+  ok: boolean;
+  mock: boolean;
+  sensorId: string;
+  availableSensors: string[];
+  items: TelemetryPoint[];
+};
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "BioBox #1042 - Dashboard" },
+    { title: "BioBox Dashboard" },
     { name: "description", content: "BioBox monitoring dashboard" },
   ];
 }
 
 export default function Home() {
-  const [metrics] = useState({
-    temperature: "28.4°C",
-    temperatureStatus: "Stable",
-    ph: "5.59",
-    phStatus: "Warning",
-    freshness: 45,
-    degradationEta: "14h",
-    fishCondition: "Poor",
-    recommendation: "Immediate quality inspection required.",
-  });
+  const selectedSensorId = useTelemetryStore((state) => state.selectedSensorId);
+  const historyBySensor = useTelemetryStore((state) => state.historyBySensor);
+  const setSelectedSensorId = useTelemetryStore(
+    (state) => state.setSelectedSensorId,
+  );
+  const setHistory = useTelemetryStore((state) => state.setHistory);
+  const appendPoint = useTelemetryStore((state) => state.appendPoint);
+  const pushToast = useTelemetryStore((state) => state.pushToast);
 
-  const [temperatureData] = useState([
-    { label: "06:00", value: 27.8 },
-    { label: "08:00", value: 28.2 },
-    { label: "10:00", value: 28.6 },
-    { label: "12:00", value: 28.3 },
-    { label: "14:00", value: 28.4 },
-    { label: "16:00", value: 28.7 },
-    { label: "NOW", value: 28.4 },
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [apiMode, setApiMode] = useState<"MOCK" | "REAL">("REAL");
+  const [availableSensors, setAvailableSensors] = useState<string[]>([
+    "1042",
+    "2043",
+    "9001",
   ]);
 
-  const [phData] = useState([
-    { label: "-10m", value: 6.18 },
-    { label: "-8m", value: 6.05 },
-    { label: "-6m", value: 5.92 },
-    { label: "-5m", value: 5.78 },
-    { label: "-3m", value: 5.66 },
-    { label: "-2m", value: 5.61 },
-    { label: "LIVE", value: 5.59 },
-  ]);
+  const history = historyBySensor[selectedSensorId] ?? [];
+  const latest = history.length > 0 ? history[history.length - 1] : null;
 
-  const [mapState] = useState({
-    latitude: -6.2088,
-    longitude: 106.8456,
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingHistory(true);
+
+    void fetch(`/api/history/${selectedSensorId}`)
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to load history ${response.status}`);
+        }
+        return (await response.json()) as HistoryResponse;
+      })
+      .then((json) => {
+        if (cancelled || !json.ok) {
+          return;
+        }
+
+        setApiMode(json.mock ? "MOCK" : "REAL");
+        setHistory(selectedSensorId, json.items);
+
+        if (json.availableSensors.length > 0) {
+          setAvailableSensors((prev) => {
+            const merged = new Set([...prev, ...json.availableSensors]);
+            return Array.from(merged);
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          pushToast(`Gagal memuat history sensor ${selectedSensorId}`);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingHistory(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pushToast, selectedSensorId, setHistory]);
+
+  useEffect(() => {
+    const source = new EventSource("/api/stream");
+
+    const onTelemetry = (event: Event) => {
+      const message = event as MessageEvent<string>;
+
+      try {
+        const point = JSON.parse(message.data) as TelemetryPoint;
+        appendPoint(point);
+        pushToast(`Data baru untuk sensor ${point.sensorId}`);
+      } catch {
+        pushToast("Gagal parsing data SSE");
+      }
+    };
+
+    source.addEventListener("telemetry", onTelemetry);
+    source.addEventListener("connected", (event) => {
+      const message = event as MessageEvent<string>;
+      try {
+        const data = JSON.parse(message.data) as { mock: boolean };
+        setApiMode(data.mock ? "MOCK" : "REAL");
+      } catch {
+        // ignore
+      }
+    });
+    source.onerror = () => {
+      pushToast("Koneksi realtime terputus, sedang retry...");
+    };
+
+    return () => {
+      source.removeEventListener("telemetry", onTelemetry);
+      source.close();
+    };
+  }, [appendPoint, pushToast]);
+
+  const temperatureData = useMemo(
+    () =>
+      history.slice(-24).map((item) => ({
+        label: toLabel(item.createdAt),
+        value: item.temp,
+      })),
+    [history],
+  );
+
+  const phData = useMemo(
+    () =>
+      history.slice(-24).map((item) => ({
+        label: toLabel(item.createdAt),
+        value: item.ph,
+      })),
+    [history],
+  );
+
+  const mapState = {
+    latitude: latest?.lat ?? -6.2088,
+    longitude: latest?.lng ?? 106.8456,
     zoom: 13,
-    location: "Warehouse A",
-  });
+    location: `Sensor ${selectedSensorId}`,
+  };
+
+  const metrics = {
+    temperature: latest ? `${latest.temp.toFixed(2)}°C` : "-",
+    temperatureStatus: latest?.status ?? "-",
+    ph: latest ? latest.ph.toFixed(2) : "-",
+    phStatus: latest?.status ?? "-",
+    freshness: latest?.freshness ?? 0,
+    degradationEta: latest ? etaByFreshness(latest.freshness) : "-",
+    fishCondition: latest?.condition ?? "-",
+    recommendation: latest
+      ? latest.condition === "Poor"
+        ? "Immediate quality inspection required."
+        : "Monitoring normal."
+      : "No data yet.",
+  };
 
   return (
     <DashboardLayout>
@@ -67,11 +176,14 @@ export default function Home() {
         <div>
           <div className="mb-2 flex items-center gap-3">
             <h1 className="text-4xl font-extrabold tracking-tight text-[#005f98]">
-              BioBox #1042
+              BioBox #{selectedSensorId}
             </h1>
             <span className="flex items-center gap-1 rounded-full bg-[#2aa7ff]/20 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest text-[#00253f]">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2aa7ff]" />
-              Online
+              {loadingHistory ? "Loading" : "Online"}
+            </span>
+            <span className="rounded-full bg-[#005f98]/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-widest uppercase text-[#005f98]">
+              API {apiMode}
             </span>
           </div>
           <p className="flex items-center gap-2 font-medium text-[#595c5e]">
@@ -81,31 +193,41 @@ export default function Home() {
             ESP32 Connected via Secure Gateway 4
           </p>
         </div>
-        <Button className="flex h-auto items-center gap-2 rounded-full bg-gradient-to-r from-[#005f98] to-[#2aa7ff] px-8 py-3 font-bold text-white shadow-xl shadow-[#005f98]/20 transition-all hover:scale-[1.02] active:scale-95">
-          <span className="material-symbols-outlined">file_export</span>
-          Export Data
-        </Button>
+        <div className="flex items-center gap-3">
+          <select
+            value={selectedSensorId}
+            onChange={(event) => setSelectedSensorId(event.target.value)}
+            className="h-auto rounded-full border border-[#cdd5dd] bg-white px-5 py-3 text-sm font-semibold text-[#2c2f31]"
+          >
+            {availableSensors.map((sensorId) => (
+              <option key={sensorId} value={sensorId}>
+                Sensor {sensorId}
+              </option>
+            ))}
+          </select>
+          <Button className="flex h-auto items-center gap-2 rounded-full bg-gradient-to-r from-[#005f98] to-[#2aa7ff] px-8 py-3 font-bold text-white shadow-xl shadow-[#005f98]/20 transition-all hover:scale-[1.02] active:scale-95">
+            <span className="material-symbols-outlined">file_export</span>
+            Export Data
+          </Button>
+        </div>
       </header>
 
       <section className="mb-8 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-        <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
-          <div className="mb-4 flex items-start justify-between">
-            <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
-              Temperature
-            </span>
-            <span className="material-symbols-outlined text-[#005f98]">
-              thermometer
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-extrabold text-[#2c2f31]">
-              {metrics.temperature}
-            </span>
-            <span className="rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
-              {metrics.temperatureStatus}
-            </span>
-          </div>
-          <div className="mt-8 h-12 w-full">
+        <MetricCard
+          title="Temperature"
+          icon="thermometer"
+          accent="text-[#005f98]"
+          value={
+            <>
+              <span className="text-3xl font-extrabold text-[#2c2f31]">
+                {metrics.temperature}
+              </span>
+              <span className="rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
+                {metrics.temperatureStatus}
+              </span>
+            </>
+          }
+          chart={
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={temperatureData}>
                 <Line
@@ -118,27 +240,24 @@ export default function Home() {
                 />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          }
+        />
 
-        <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
-          <div className="mb-4 flex items-start justify-between">
-            <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
-              pH Level
-            </span>
-            <span className="material-symbols-outlined text-[#b31b25]">
-              science
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-extrabold text-[#2c2f31]">
-              {metrics.ph}
-            </span>
-            <span className="rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
-              {metrics.phStatus}
-            </span>
-          </div>
-          <div className="mt-8 h-12 w-full">
+        <MetricCard
+          title="pH Level"
+          icon="science"
+          accent="text-[#b31b25]"
+          value={
+            <>
+              <span className="text-3xl font-extrabold text-[#2c2f31]">
+                {metrics.ph}
+              </span>
+              <span className="rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
+                {metrics.phStatus}
+              </span>
+            </>
+          }
+          chart={
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={phData}>
                 <Line
@@ -151,8 +270,8 @@ export default function Home() {
                 />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          }
+        />
 
         <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
           <div className="mb-4 flex items-start justify-between">
@@ -165,7 +284,7 @@ export default function Home() {
           </div>
           <div className="mb-4">
             <span className="text-3xl font-extrabold text-[#2c2f31]">
-              {metrics.freshness}%
+              {metrics.freshness.toFixed(1)}%
             </span>
           </div>
           <div className="h-2 w-full rounded-full bg-[#e5e9eb]">
@@ -206,43 +325,59 @@ export default function Home() {
             <h3 className="text-xl font-bold text-[#2c2f31]">
               Temperature History
             </h3>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-auto rounded bg-[#f5f7f9] px-3 py-1 text-[0.7rem] font-bold uppercase"
-              >
-                1H
-              </Button>
-              <Button
-                size="sm"
-                className="h-auto rounded bg-[#005f98] px-3 py-1 text-[0.7rem] font-bold uppercase text-white"
-              >
-                24H
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              className="h-auto rounded bg-[#005f98] px-3 py-1 text-[0.7rem] font-bold uppercase text-white"
+            >
+              Live
+            </Button>
           </div>
           <div className="relative h-64 w-full rounded-lg bg-[#f5f7f9]/30 p-4">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={temperatureData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+              <AreaChart
+                data={temperatureData}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
                 <defs>
-                  <linearGradient id="temperatureFill" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient
+                    id="temperatureFill"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
                     <stop offset="5%" stopColor="#005f98" stopOpacity={0.22} />
                     <stop offset="95%" stopColor="#005f98" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#abadaf" strokeOpacity={0.2} strokeDasharray="3 3" />
-                <XAxis dataKey="label" tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                <CartesianGrid
+                  stroke="#abadaf"
+                  strokeOpacity={0.2}
+                  strokeDasharray="3 3"
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  domain={[27, 29.5]}
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
                   width={36}
                 />
                 <Tooltip
-                  cursor={{ stroke: "#005f98", strokeOpacity: 0.35, strokeWidth: 1 }}
-                  contentStyle={{ borderRadius: 8, borderColor: "#d9dde0", fontSize: 12 }}
+                  cursor={{
+                    stroke: "#005f98",
+                    strokeOpacity: 0.35,
+                    strokeWidth: 1,
+                  }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: "#d9dde0",
+                    fontSize: 12,
+                  }}
                   labelStyle={{ fontWeight: 700 }}
                   formatter={(value) => [
                     `${Number(value).toFixed(2)}°C`,
@@ -256,7 +391,12 @@ export default function Home() {
                   strokeWidth={3}
                   fill="url(#temperatureFill)"
                   dot={{ r: 3, strokeWidth: 0, fill: "#005f98" }}
-                  activeDot={{ r: 5, fill: "#005f98", stroke: "#fff", strokeWidth: 2 }}
+                  activeDot={{
+                    r: 5,
+                    fill: "#005f98",
+                    stroke: "#fff",
+                    strokeWidth: 2,
+                  }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -276,19 +416,38 @@ export default function Home() {
           </div>
           <div className="relative h-64 w-full rounded-lg bg-[#f5f7f9]/30 p-4">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={phData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid stroke="#abadaf" strokeOpacity={0.2} strokeDasharray="3 3" />
-                <XAxis dataKey="label" tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
+              <LineChart
+                data={phData}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  stroke="#abadaf"
+                  strokeOpacity={0.2}
+                  strokeDasharray="3 3"
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  domain={[5.4, 6.3]}
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
                   width={34}
                 />
                 <Tooltip
-                  cursor={{ stroke: "#2aa7ff", strokeOpacity: 0.35, strokeWidth: 1 }}
-                  contentStyle={{ borderRadius: 8, borderColor: "#d9dde0", fontSize: 12 }}
+                  cursor={{
+                    stroke: "#2aa7ff",
+                    strokeOpacity: 0.35,
+                    strokeWidth: 1,
+                  }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: "#d9dde0",
+                    fontSize: 12,
+                  }}
                   labelStyle={{ fontWeight: 700 }}
                   formatter={(value) => [Number(value).toFixed(2), "pH"]}
                 />
@@ -322,29 +481,55 @@ export default function Home() {
           />
         </div>
       </section>
-
-      <footer className="mt-12 flex flex-col items-start justify-between gap-6 rounded-xl bg-[#c8d8f3]/20 p-6 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#005f98] shadow-sm">
-            <span className="material-symbols-outlined">info</span>
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-[#3c4c61]">
-              Active Monitoring Notice
-            </h4>
-            <p className="max-w-lg text-xs text-[#46556b]">
-              BioBox telemetry is synced every 15 seconds. High latency detected
-              in Zone 4 might cause temporary reporting delays.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-[#00ff00]" />
-          <span className="text-[0.7rem] font-bold tracking-widest uppercase text-[#595c5e]">
-            System Optimal
-          </span>
-        </div>
-      </footer>
     </DashboardLayout>
   );
+}
+
+function MetricCard({
+  title,
+  icon,
+  accent,
+  value,
+  chart,
+}: {
+  title: string;
+  icon: string;
+  accent: string;
+  value: ReactNode;
+  chart: ReactNode;
+}) {
+  return (
+    <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
+      <div className="mb-4 flex items-start justify-between">
+        <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
+          {title}
+        </span>
+        <span className={`material-symbols-outlined ${accent}`}>{icon}</span>
+      </div>
+      <div className="flex items-baseline gap-1">{value}</div>
+      <div className="mt-8 h-12 w-full">{chart}</div>
+    </div>
+  );
+}
+
+function toLabel(isoDate: string): string {
+  const date = new Date(isoDate);
+  return date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function etaByFreshness(freshness: number): string {
+  if (freshness > 75) {
+    return "24h";
+  }
+  if (freshness > 55) {
+    return "18h";
+  }
+  if (freshness > 35) {
+    return "14h";
+  }
+  return "6h";
 }
