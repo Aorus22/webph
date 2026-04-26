@@ -25,6 +25,42 @@ export async function fetchHistoryBySensor(sensorId: string): Promise<TelemetryP
   }));
 }
 
+export async function fetchLatestTelemetryForAllSensors(): Promise<TelemetryPoint[]> {
+  const prisma = getPrisma();
+
+  // Get unique sensorIds
+  const sensors = await prisma.telemetryHistory.findMany({
+    distinct: ["sensorId"],
+    select: { sensorId: true },
+  });
+
+  // Fetch latest point for each sensor
+  const results = await Promise.all(
+    sensors.map((s) =>
+      prisma.telemetryHistory.findFirst({
+        where: { sensorId: s.sensorId },
+        orderBy: { createdAt: "desc" },
+      }),
+    ),
+  );
+
+  return results
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+    .map((row) => ({
+      id: row.id,
+      sensorId: row.sensorId,
+      ph: row.ph,
+      temp: row.temp,
+      gas: row.gas,
+      lat: row.lat,
+      lng: row.lng,
+      freshness: row.freshness,
+      condition: row.condition,
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+    }));
+}
+
 export async function insertTelemetryIfChanged(
   sensorId: string,
   payload: TelemetryPayload,

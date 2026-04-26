@@ -1,11 +1,162 @@
-import { PlaceholderPage } from "~/components/placeholder-page";
+import { Thermometer, Droplets, Wind, MapPin, Box } from "lucide-react";
+import type { Route } from "./+types/boxes";
+import { DashboardLayout } from "~/components/dashboard-layout";
+import {
+  isMockMode,
+  getMockSensorIds,
+  nextMockPoint,
+} from "~/lib/server/mock-telemetry";
+import { fetchLatestTelemetryForAllSensors } from "~/lib/server/telemetry-db";
 
-export default function BoxesPage() {
-  return (
-    <PlaceholderPage
-      title="Existing Boxes"
-      description="Daftar unit BioChest aktif. Halaman ini siap diisi tabel/perangkat per lokasi."
-    />
-  );
+export async function loader() {
+  const items = isMockMode()
+    ? getMockSensorIds().map((id) => nextMockPoint(id))
+    : await fetchLatestTelemetryForAllSensors();
+
+  return { items };
 }
 
+export default function BoxesPage({ loaderData }: Route.ComponentProps) {
+  const { items } = loaderData;
+
+  return (
+    <DashboardLayout>
+      <div className="flex flex-col gap-6">
+        <section className="rounded-2xl border border-[#abadaf]/15 bg-white p-5 sm:p-8">
+          <h1 className="text-2xl font-extrabold text-[#005f98] sm:text-3xl">
+            Existing Boxes
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm text-[#595c5e] sm:text-base">
+            Daftar unit BioChest aktif. Berikut adalah status terbaru dari setiap perangkat per lokasi.
+          </p>
+        </section>
+
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <div
+              key={item.sensorId}
+              className="flex flex-col overflow-hidden rounded-2xl border border-[#abadaf]/15 bg-white shadow-sm transition-all hover:shadow-md"
+            >
+              <div className="flex items-center justify-between border-b border-[#abadaf]/10 bg-[#005f98]/5 px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#005f98] text-white">
+                    <Box size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[#005f98]">ID: {item.sensorId}</h3>
+                    <p className="text-[10px] font-medium tracking-wider text-[#595c5e] uppercase">
+                      BioChest Unit
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    item.status === "Stable"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {item.status}
+                </span>
+              </div>
+
+              <div className="p-5">
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <MapPin size={16} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                        Lokasi
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-[#1a1c1e]">
+                          {item.lat.toFixed(4)}, {item.lng.toFixed(4)}
+                        </p>
+                        <a
+                          href={`https://www.google.com/maps?q=${item.lat},${item.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-bold text-[#005f98] hover:underline"
+                        >
+                          Buka Peta
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-orange-600">
+                        <Thermometer size={14} />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          Suhu
+                        </span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#1a1c1e]">
+                        {item.temp.toFixed(1)}°C
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-blue-600">
+                        <Droplets size={14} />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          pH
+                        </span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#1a1c1e]">
+                        {item.ph.toFixed(1)}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-purple-600">
+                        <Wind size={14} />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          NH3
+                        </span>
+                      </div>
+                      <p className="text-lg font-extrabold text-[#1a1c1e]">
+                        {item.gas.toFixed(1)} <span className="text-[10px] font-medium text-[#595c5e]">ppm</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex items-center justify-between border-t border-[#abadaf]/10 pt-4">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                      Freshness
+                    </p>
+                    <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full ${
+                          item.freshness > 70
+                            ? "bg-emerald-500"
+                            : item.freshness > 40
+                            ? "bg-amber-500"
+                            : "bg-rose-500"
+                        }`}
+                        style={{ width: `${item.freshness}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                      Last Updated
+                    </p>
+                    <p className="text-[10px] font-medium text-[#1a1c1e]">
+                      {new Date(item.createdAt).toLocaleTimeString()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
