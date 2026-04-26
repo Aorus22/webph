@@ -1,4 +1,5 @@
 import { Thermometer, Droplets, Wind, MapPin, Box } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/boxes";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import {
@@ -7,6 +8,7 @@ import {
   nextMockPoint,
 } from "~/lib/server/mock-telemetry";
 import { fetchLatestTelemetryForAllSensors } from "~/lib/server/telemetry-db";
+import type { TelemetryPoint } from "~/lib/telemetry";
 
 export async function loader() {
   const items = isMockMode()
@@ -14,6 +16,47 @@ export async function loader() {
     : await fetchLatestTelemetryForAllSensors();
 
   return { items };
+}
+
+function BoxAddress({ lat, lng, index }: { lat: number; lng: number; index: number }) {
+  const [address, setAddress] = useState<string>("Mencari lokasi...");
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchAddress = async () => {
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+          {
+            headers: {
+              "User-Agent": "BioChest-Monitoring-App",
+            },
+          }
+        );
+        if (response.ok && !cancelled) {
+          const data = await response.json();
+          // Extract a shorter version of the address if possible
+          const addr = data.display_name || "Lokasi tidak ditemukan";
+          setAddress(addr);
+        }
+      } catch {
+        if (!cancelled) setAddress("Gagal memuat alamat");
+      }
+    };
+
+    // Stagger requests to respect Nominatim rate limit (1 req/sec)
+    const timer = setTimeout(fetchAddress, index * 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [lat, lng, index]);
+
+  return (
+    <p className="line-clamp-2 text-xs font-medium text-[#1a1c1e] min-h-[32px]">
+      {address}
+    </p>
+  );
 }
 
 export default function BoxesPage({ loaderData }: Route.ComponentProps) {
@@ -32,7 +75,7 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
         </section>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.sensorId}
               className="flex flex-col overflow-hidden rounded-2xl border border-[#abadaf]/15 bg-white shadow-sm transition-all hover:shadow-md"
@@ -66,13 +109,10 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                       <MapPin size={16} />
                     </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
-                        Lokasi
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-[#1a1c1e]">
-                          {item.lat.toFixed(4)}, {item.lng.toFixed(4)}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                          Lokasi
                         </p>
                         <a
                           href={`https://www.google.com/maps?q=${item.lat},${item.lng}`}
@@ -83,6 +123,10 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                           Buka Peta
                         </a>
                       </div>
+                      <BoxAddress lat={item.lat} lng={item.lng} index={idx} />
+                      <p className="text-[9px] text-[#595c5e] mt-0.5">
+                        {item.lat.toFixed(4)}, {item.lng.toFixed(4)}
+                      </p>
                     </div>
                   </div>
 
