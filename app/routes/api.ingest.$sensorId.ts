@@ -3,6 +3,7 @@ import { parseTelemetryPayload } from "~/lib/telemetry";
 import { insertTelemetryIfChanged } from "~/lib/server/telemetry-db";
 import { isMockMode } from "~/lib/server/mock-telemetry";
 import { publishTelemetry } from "~/lib/server/sse-bus";
+import { processTelemetryAlerts } from "~/lib/server/threshold-engine";
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const sensorId = params.sensorId?.trim();
@@ -42,6 +43,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const result = await insertTelemetryIfChanged(sensorId, payload);
   if (result.stored && result.entry) {
     publishTelemetry(result.entry);
+    // Trigger threshold engine
+    await processTelemetryAlerts(result.entry);
   }
 
   return Response.json({
