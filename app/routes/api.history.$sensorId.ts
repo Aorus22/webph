@@ -5,8 +5,11 @@ import {
   isMockMode,
 } from "~/lib/server/mock-telemetry";
 import { fetchHistoryBySensor } from "~/lib/server/telemetry-db";
+import { requireAuthApi } from "~/lib/server/auth-guard";
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ request, params }: LoaderFunctionArgs) {
+  await requireAuthApi(request);
+
   const sensorId = params.sensorId?.trim();
   if (!sensorId) {
     return Response.json(

@@ -10,7 +10,10 @@ import {
 import { fetchLatestTelemetryForAllSensors } from "~/lib/server/telemetry-db";
 import type { TelemetryPoint } from "~/lib/telemetry";
 
-export async function loader() {
+export async function loader({ request }: import("react-router").LoaderFunctionArgs) {
+  const { requireAuth } = await import("~/lib/server/auth-guard");
+  await requireAuth(request);
+
   const items = isMockMode()
     ? getMockSensorIds().map((id) => nextMockPoint(id))
     : await fetchLatestTelemetryForAllSensors();

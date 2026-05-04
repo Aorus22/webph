@@ -10,6 +10,9 @@ import { subscribeTelemetry } from "~/lib/server/sse-bus";
 const encoder = new TextEncoder();
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  const { requireAuthApi } = await import("~/lib/server/auth-guard");
+  await requireAuthApi(request);
+
   const url = new URL(request.url);
   const sensorIdFilter = url.searchParams.get("sensorId")?.trim() || null;
   const mockMode = isMockMode();

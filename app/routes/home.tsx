@@ -32,6 +32,12 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+export async function loader({ request }: import("react-router").LoaderFunctionArgs) {
+  const { requireAuth } = await import("~/lib/server/auth-guard");
+  await requireAuth(request);
+  return null;
+}
+
 export default function Home() {
   const selectedSensorId = useTelemetryStore((state) => state.selectedSensorId);
   const historyBySensor = useTelemetryStore((state) => state.historyBySensor);
@@ -50,8 +56,36 @@ export default function Home() {
     "9001",
   ]);
 
+  const [address, setAddress] = useState<string>("");
+
   const history = historyBySensor[selectedSensorId] ?? [];
   const latest = history.length > 0 ? history[history.length - 1] : null;
+
+  useEffect(() => {
+    if (!latest?.lat || !latest?.lng) return;
+
+    const fetchAddress = async () => {
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latest.lat}&lon=${latest.lng}`,
+          {
+            headers: {
+              "User-Agent": "BioChest-Monitoring-App",
+            },
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setAddress(data.display_name || "Address not found");
+        }
+      } catch {
+        setAddress("Error fetching address");
+      }
+    };
+
+    const timer = setTimeout(fetchAddress, 1000); // Debounce to respect Nominatim rate limit
+    return () => clearTimeout(timer);
+  }, [latest?.lat, latest?.lng]);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,8 +192,8 @@ export default function Home() {
   );
 
   const mapState = {
-    latitude: latest?.lat ?? -6.2088,
-    longitude: latest?.lng ?? 106.8456,
+    latitude: latest?.lat ?? -7.5666,
+    longitude: latest?.lng ?? 110.8167,
     zoom: 13,
     location: `BioChest ${selectedSensorId}`,
   };
@@ -491,10 +525,27 @@ export default function Home() {
 
       <section className="mt-2 rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6">
         <div className="mb-4 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-          <h3 className="text-lg font-bold text-[#2c2f31] sm:text-xl">GPS + location</h3>
-          <span className="rounded-full bg-[#005f98]/10 px-3 py-1 text-[0.6rem] font-bold tracking-widest uppercase text-[#005f98] sm:text-[0.65rem]">
-            {mapState.latitude.toFixed(4)}, {mapState.longitude.toFixed(4)}
-          </span>
+          <div>
+            <h3 className="text-lg font-bold text-[#2c2f31] sm:text-xl">GPS + location</h3>
+            {address && (
+              <p className="mt-1 text-xs text-[#595c5e] max-w-md">
+                <span className="font-bold">Address:</span> {address}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href={`https://www.google.com/maps?q=${mapState.latitude},${mapState.longitude}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold text-[#005f98] hover:underline"
+            >
+              Open in Google Maps
+            </a>
+            <span className="rounded-full bg-[#005f98]/10 px-3 py-1 text-[0.6rem] font-bold tracking-widest uppercase text-[#005f98] sm:text-[0.65rem]">
+              {mapState.latitude.toFixed(4)}, {mapState.longitude.toFixed(4)}
+            </span>
+          </div>
         </div>
         <div className="h-64 overflow-hidden rounded-xl border border-[#abadaf]/15 sm:h-80">
           <LocationMap
