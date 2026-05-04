@@ -22,3 +22,26 @@ model TelemetryHistory {
 
   @@index([sensorId, createdAt])
 }
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("operator")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Threshold {
+  id       String   @id @default(cuid())
+  metric   String   @unique
+  minWarn  Float    @map("min_warn")
+  maxWarn  Float    @map("max_warn")
+  minCrit  Float    @map("min_crit")
+  maxCrit  Float    @map("max_crit")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("thresholds")
+}
