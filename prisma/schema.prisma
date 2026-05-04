@@ -45,3 +45,18 @@ model Threshold {
 
   @@map("thresholds")
 }
+
+model Alert {
+  id        String   @id @default(cuid())
+  sensorId  String   @map("sensor_id")
+  metric    String
+  value     Float
+  threshold String
+  severity  String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([resolved, createdAt])
+  @@index([sensorId, createdAt])
+  @@map("alerts")
+}
