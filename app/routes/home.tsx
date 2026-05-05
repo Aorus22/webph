@@ -220,7 +220,7 @@ export default function Home() {
       <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-6 md:flex-row md:items-center">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#005f98] sm:text-4xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#005f98] sm:text-5xl">
               BioChest #{selectedSensorId}
             </h1>
             <span className="flex items-center gap-1 rounded-full bg-[#2aa7ff]/20 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest text-[#00253f]">
@@ -264,7 +264,7 @@ export default function Home() {
           accent="text-[#005f98]"
           value={
             <>
-              <span className="text-3xl font-extrabold text-[#2c2f31]">
+              <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.temperature}
               </span>
               <span className="rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
@@ -294,7 +294,7 @@ export default function Home() {
           accent="text-[#b31b25]"
           value={
             <>
-              <span className="text-3xl font-extrabold text-[#2c2f31]">
+              <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ph}
               </span>
               <span className="rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
@@ -324,7 +324,7 @@ export default function Home() {
           accent="text-[#f59e0b]"
           value={
             <>
-              <span className="text-3xl font-extrabold text-[#2c2f31]">
+              <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ammoniaGas}
               </span>
               <span className="rounded bg-[#f59e0b]/20 px-2 py-0.5 text-xs font-medium text-[#f59e0b]">
@@ -358,7 +358,7 @@ export default function Home() {
             </span>
           </div>
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-3xl font-extrabold text-[#2c2f31]">
+            <span className="text-4xl font-extrabold text-[#2c2f31]">
               {metrics.freshness.toFixed(1)}%
             </span>
             <span className="text-sm font-bold text-[#005f98]">
@@ -380,7 +380,7 @@ export default function Home() {
       <section className="grid grid-cols-1 gap-3 sm:gap-2 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center justify-between sm:mb-8">
-            <h3 className="text-lg font-bold text-[#2c2f31] sm:text-xl">
+            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">
               Graphs: Temperature
             </h3>
             <Button
@@ -463,7 +463,7 @@ export default function Home() {
 
         <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center justify-between sm:mb-8">
-            <h3 className="text-lg font-bold text-[#2c2f31] sm:text-xl">Graphs: Ph Level</h3>
+            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">Graphs: Ph Level</h3>
             <Button
               variant="outline"
               size="sm"
@@ -526,7 +526,7 @@ export default function Home() {
       <section className="mt-2 rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6">
         <div className="mb-4 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-lg font-bold text-[#2c2f31] sm:text-xl">GPS + location</h3>
+            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">GPS + location</h3>
             {address && (
               <p className="mt-1 text-xs text-[#595c5e] max-w-md">
                 <span className="font-bold">Address:</span> {address}

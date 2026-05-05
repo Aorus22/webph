@@ -3,10 +3,12 @@ import { SettingsUsersTab } from "~/components/settings-users-tab";
 import { SettingsThresholdsTab } from "~/components/settings-thresholds-tab";
 import { SettingsGeneralTab } from "~/components/settings-general-tab";
 import { SettingsGPSTab } from "~/components/settings-gps-tab";
-import { useState } from "react";
+import { SettingsNotificationsTab } from "~/components/settings-notifications-tab";
+import { SettingsDevicesTab } from "~/components/settings-devices-tab";
 import type { LoaderFunctionArgs } from "react-router";
 import { requireAuth } from "~/lib/server/auth-guard";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useSearchParams } from "react-router";
+import { cn } from "~/lib/utils";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const user = await requireAuth(request);
@@ -19,59 +21,75 @@ export function meta() {
 
 export default function SettingsPage() {
   const { user } = useLoaderData<typeof loader>();
-  const [activeTab, setActiveTab] = useState("stab-users");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "general";
 
   const tabs = [
-    { id: "stab-general", label: "General" },
-    { id: "stab-thresholds", label: "Thresholds" },
-    { id: "stab-gps", label: "GPS" },
-    { id: "stab-notif", label: "Notifications" },
-    { id: "stab-users", label: "Users" },
-    { id: "stab-devices", label: "Devices" },
+    { id: "general", label: "Umum" },
+    { id: "thresholds", label: "Batas sensor" },
+    { id: "gps", label: "GPS & zona" },
+    { id: "notifications", label: "Notifikasi" },
+    { id: "users", label: "Pengguna" },
+    { id: "devices", label: "Perangkat" },
   ];
+
+  const setActiveTab = (id: string) => {
+    setSearchParams({ tab: id });
+  };
+
+  const isAdmin = user.role === "admin";
 
   return (
     <DashboardLayout>
-      <section className="rounded-2xl border border-[#abadaf]/15 bg-white p-5 sm:p-8">
-        <h1 className="text-2xl font-extrabold text-[#005f98] sm:text-3xl mb-6">
-          Settings
-        </h1>
-        
-        <div className="flex border-b border-[#abadaf]/20 mb-6 overflow-x-auto">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 font-medium whitespace-nowrap ${
-                activeTab === tab.id
-                  ? "text-[#005f98] border-b-2 border-[#005f98]"
-                  : "text-[#595c5e] hover:text-[#2c2f31]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1A1D23] mb-1">Settings</h1>
+          <p className="text-sm text-[#6B7280]">Konfigurasi sistem monitoring BioChest.</p>
         </div>
 
-        <div>
-          {activeTab === "stab-users" ? (
-            <SettingsUsersTab isAdmin={user.role === "admin"} />
-          ) : activeTab === "stab-thresholds" ? (
-            <SettingsThresholdsTab isAdmin={user.role === "admin"} />
-          ) : activeTab === "stab-general" ? (
-            <SettingsGeneralTab isAdmin={user.role === "admin"} />
-          ) : activeTab === "stab-gps" ? (
-            <SettingsGPSTab isAdmin={user.role === "admin"} />
-          ) : (
-            <div className="rounded-2xl border border-[#abadaf]/15 bg-white p-8">
-              <h2 className="text-xl font-bold text-[#005f98]">
-                {tabs.find((t) => t.id === activeTab)?.label}
-              </h2>
-              <p className="mt-2 text-sm text-[#595c5e]">Coming soon</p>
-            </div>
-          )}
+        <div className="grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-4">
+          {/* Settings Sidebar Nav */}
+          <aside className="shrink-0">
+            <nav className="flex lg:flex-col gap-0.5">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "px-3 py-2 rounded-lg text-sm font-medium transition-all text-left whitespace-nowrap",
+                    activeTab === tab.id
+                      ? "bg-white text-[#2196F3] border border-[#E5E9EF] shadow-sm"
+                      : "text-[#6B7280] hover:text-[#1A1D23]"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          {/* Settings Content Body */}
+          <main className="flex flex-col gap-3.5 min-w-0">
+            {activeTab === "users" ? (
+              <SettingsUsersTab isAdmin={isAdmin} />
+            ) : activeTab === "thresholds" ? (
+              <SettingsThresholdsTab isAdmin={isAdmin} />
+            ) : activeTab === "general" ? (
+              <SettingsGeneralTab isAdmin={isAdmin} />
+            ) : activeTab === "gps" ? (
+              <SettingsGPSTab isAdmin={isAdmin} />
+            ) : activeTab === "notifications" ? (
+              <SettingsNotificationsTab isAdmin={isAdmin} />
+            ) : activeTab === "devices" ? (
+              <SettingsDevicesTab isAdmin={isAdmin} />
+            ) : (
+              <div className="bg-white border border-[#E5E9EF] rounded-xl p-8 text-center shadow-sm">
+                <p className="text-[#6B7280] text-sm">Konten tidak ditemukan</p>
+              </div>
+            )}
+          </main>
         </div>
-      </section>
+      </div>
     </DashboardLayout>
   );
 }

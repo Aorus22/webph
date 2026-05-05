@@ -71,11 +71,9 @@ export function SettingsThresholdsTab({ isAdmin }: { isAdmin: boolean }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-3.5">
       {thresholds.map((t) => {
         const info = metricInfo[t.metric] || { title: t.metric, desc: "", unit: "", range: [0, 100] };
-        
-        // Simple calculation for visual bar percentages based on info.range
         const total = info.range[1] - info.range[0];
         const getPct = (val: number) => Math.max(0, Math.min(100, ((val - info.range[0]) / total) * 100));
         
@@ -85,106 +83,95 @@ export function SettingsThresholdsTab({ isAdmin }: { isAdmin: boolean }) {
         const critMaxPct = getPct(t.maxCrit);
 
         return (
-          <div key={t.id} className="bg-white border border-[#abadaf]/20 rounded-xl overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-[#abadaf]/10 bg-[#f8fafc]">
-              <h3 className="text-sm font-semibold text-[#2c2f31] capitalize">{info.title}</h3>
-              <p className="text-xs text-[#595c5e] mt-1">{info.desc}</p>
+          <div key={t.id} className="bg-white border border-[#E5E9EF] rounded-xl overflow-hidden shadow-sm">
+            <div className="px-[18px] py-[14px] border-b border-[#E5E9EF]">
+              <h3 className="text-xs-sm font-medium text-[#1A1D23]">{info.title}</h3>
+              <p className="text-xs-sm text-[#6B7280] mt-0.5">{info.desc}</p>
             </div>
             
-            <div className="p-4 space-y-6">
-              <div className="space-y-3">
-                <div className="flex justify-between text-[10px] font-medium text-[#595c5e]">
-                  <span>Normal: {t.minWarn} – {t.maxWarn} {info.unit}</span>
-                  <span>Kritis: &lt;{t.minCrit} atau &gt;{t.maxCrit} {info.unit}</span>
+            <div className="flex flex-col">
+              {/* Visual Bar Section */}
+              <div className="px-[18px] py-4 border-b border-[#E5E9EF]">
+                <div className="flex justify-between text-xs text-[#6B7280] mb-1.5">
+                  <span>Normal: {t.minWarn}–{t.maxWarn}{info.unit}</span>
+                  <span>Peringatan: {t.maxWarn}–{t.maxCrit}{info.unit}</span>
+                  <span>Kritis: &gt;{t.maxCrit}{info.unit}</span>
                 </div>
                 
-                <div className="relative h-2 w-full bg-[#f1f5f9] rounded-full overflow-hidden">
-                   {/* Kritis Bawah */}
-                   <div className="absolute h-full bg-red-400" style={{ left: 0, width: `${critMinPct}%` }}></div>
-                   {/* Peringatan Bawah */}
-                   <div className="absolute h-full bg-amber-400" style={{ left: `${critMinPct}%`, width: `${warnMinPct - critMinPct}%` }}></div>
-                   {/* Normal */}
-                   <div className="absolute h-full bg-emerald-500" style={{ left: `${warnMinPct}%`, width: `${warnMaxPct - warnMinPct}%` }}></div>
-                   {/* Peringatan Atas */}
-                   <div className="absolute h-full bg-amber-400" style={{ left: `${warnMaxPct}%`, width: `${critMaxPct - warnMaxPct}%` }}></div>
-                   {/* Kritis Atas */}
-                   <div className="absolute h-full bg-red-400" style={{ left: `${critMaxPct}%`, width: `${100 - critMaxPct}%` }}></div>
+                <div className="relative h-1.5 w-full bg-[#E5E9EF] rounded-full overflow-visible mt-2">
+                   {/* OK range */}
+                   <div className="absolute h-full bg-[#10B981] rounded-full" style={{ left: `${warnMinPct}%`, width: `${warnMaxPct - warnMinPct}%` }}></div>
+                   {/* WARN range (Upper) */}
+                   <div className="absolute h-full bg-[#F59E0B]" style={{ left: `${warnMaxPct}%`, width: `${critMaxPct - warnMaxPct}%` }}></div>
+                   {/* CRIT range (Upper) */}
+                   <div className="absolute h-full bg-[#EF4444] rounded-r-full" style={{ left: `${critMaxPct}%`, width: `${100 - critMaxPct}%` }}></div>
                 </div>
                 
-                <div className="flex justify-between text-[10px] text-[#595c5e] px-0.5">
+                <div className="flex justify-between text-xs text-[#6B7280] mt-1.5 px-0.5">
                   <span>{info.range[0]}</span>
-                  <span style={{ marginLeft: `${critMinPct}%`, transform: 'translateX(-50%)' }} className="absolute">{t.minCrit}</span>
-                  <span style={{ marginLeft: `${warnMinPct}%`, transform: 'translateX(-50%)' }} className="absolute">{t.minWarn}</span>
-                  <span style={{ marginLeft: `${warnMaxPct}%`, transform: 'translateX(-50%)' }} className="absolute">{t.maxWarn}</span>
-                  <span style={{ marginLeft: `${critMaxPct}%`, transform: 'translateX(-50%)' }} className="absolute">{t.maxCrit}</span>
+                  <span>{t.minWarn}</span>
+                  <span>{t.maxWarn}</span>
+                  <span>{t.maxCrit}</span>
                   <span>{info.range[1]}</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#595c5e] uppercase tracking-wider">Batas Kritis (Bawah)</label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      step="0.1"
-                      disabled={!isAdmin}
-                      value={t.minCrit}
-                      onChange={(e) => handleChange(t.id, "minCrit", e.target.value)}
-                      className="w-full px-3 py-2 border border-[#abadaf]/30 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#005f98]/20 focus:border-[#005f98] outline-none transition-all"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#595c5e] uppercase tracking-wider">Peringatan (Bawah)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    disabled={!isAdmin}
-                    value={t.minWarn}
-                    onChange={(e) => handleChange(t.id, "minWarn", e.target.value)}
-                    className="w-full px-3 py-2 border border-[#abadaf]/30 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#005f98]/20 focus:border-[#005f98] outline-none transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#595c5e] uppercase tracking-wider">Peringatan (Atas)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    disabled={!isAdmin}
-                    value={t.maxWarn}
-                    onChange={(e) => handleChange(t.id, "maxWarn", e.target.value)}
-                    className="w-full px-3 py-2 border border-[#abadaf]/30 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#005f98]/20 focus:border-[#005f98] outline-none transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#595c5e] uppercase tracking-wider">Batas Kritis (Atas)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    disabled={!isAdmin}
-                    value={t.maxCrit}
-                    onChange={(e) => handleChange(t.id, "maxCrit", e.target.value)}
-                    className="w-full px-3 py-2 border border-[#abadaf]/30 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#005f98]/20 focus:border-[#005f98] outline-none transition-all"
-                  />
-                </div>
-              </div>
-              
-              {isAdmin && (
-                <div className="flex justify-end pt-2">
-                  <Button 
-                    onClick={() => handleUpdate(t)}
-                    disabled={savingId === t.id}
-                    className="bg-[#005f98] hover:bg-[#004a76] text-white px-6"
-                  >
-                    {savingId === t.id ? "Menyimpan..." : "Simpan Konfigurasi"}
-                  </Button>
-                </div>
-              )}
+              {/* Rows matching mockup inputs */}
+              <ThresholdRow label="Batas peringatan (atas)">
+                <input
+                  type="number"
+                  step="0.1"
+                  disabled={!isAdmin}
+                  value={t.maxWarn}
+                  onChange={(e) => handleChange(t.id, "maxWarn", e.target.value)}
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-[120px] outline-none"
+                />
+              </ThresholdRow>
+              <ThresholdRow label="Batas kritis (atas)">
+                <input
+                  type="number"
+                  step="0.1"
+                  disabled={!isAdmin}
+                  value={t.maxCrit}
+                  onChange={(e) => handleChange(t.id, "maxCrit", e.target.value)}
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-[120px] outline-none"
+                />
+              </ThresholdRow>
+              <ThresholdRow label="Batas peringatan (bawah)">
+                <input
+                  type="number"
+                  step="0.1"
+                  disabled={!isAdmin}
+                  value={t.minWarn}
+                  onChange={(e) => handleChange(t.id, "minWarn", e.target.value)}
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-[120px] outline-none"
+                />
+              </ThresholdRow>
             </div>
+
+            {isAdmin && (
+              <div className="px-[18px] py-3 bg-[#F8FAFC] border-t border-[#E5E9EF] flex justify-end">
+                <Button 
+                  onClick={() => handleUpdate(t)}
+                  disabled={savingId === t.id}
+                  className="bg-[#2196F3] hover:bg-[#1976D2] text-white text-xs font-medium h-8 px-4 border-none"
+                >
+                  {savingId === t.id ? "Menyimpan..." : "Simpan Konfigurasi"}
+                </Button>
+              </div>
+            )}
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function ThresholdRow({ label, children }: { label: string, children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between px-[18px] py-3 border-b border-[#E5E9EF] last:border-b-0">
+      <div className="text-xs-sm text-[#1A1D23]">{label}</div>
+      {children}
     </div>
   );
 }

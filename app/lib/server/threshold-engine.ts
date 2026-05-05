@@ -1,5 +1,27 @@
 import { getPrisma } from "./prisma";
 import type { TelemetryPoint } from "../telemetry";
+import { publishAlert } from "./sse-bus";
+
+// Haversine formula to calculate distance in meters
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371e3; // Earth radius in meters
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const φ1 = toRad(lat1);
+  const φ2 = toRad(lat2);
+  const Δφ = toRad(lat2 - lat1);
+  const Δλ = toRad(lon2 - lon1);
+
+  const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c;
+}
+
+function isValidCoordinate(lat: number, lng: number): boolean {
+  return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
 
 /**
  * Checks a telemetry point against defined thresholds and creates alerts if necessary.
@@ -59,8 +81,53 @@ export async function processTelemetryAlerts(telemetry: TelemetryPoint) {
           severity: severity,
         },
       });
+      
+      // Publish to SSE bus
+      publishAlert(alert);
+      
       alerts.push(alert);
     }
+  }
+
+  // Geofence check
+  try {
+    const settings = await prisma.systemSetting.findUnique({
+      where: { id: "singleton" },
+    });
+
+    if (settings?.geofenceActive && telemetry.lat !== undefined && telemetry.lng !== undefined) {
+      if (isValidCoordinate(telemetry.lat, telemetry.lng)) {
+        const device = await prisma.device.findUnique({
+          where: { id: telemetry.sensorId },
+        });
+
+        if (device && isValidCoordinate(device.refLat, device.refLng)) {
+          const distance = calculateDistance(
+            device.refLat,
+            device.refLng,
+            telemetry.lat,
+            telemetry.lng
+          );
+
+          if (distance > settings.geofenceRadius) {
+            const alert = await prisma.alert.create({
+              data: {
+                sensorId: telemetry.sensorId,
+                metric: "gps",
+                value: distance,
+                threshold: `> ${settings.geofenceRadius}m`,
+                severity: "CRITICAL",
+              },
+            });
+
+            publishAlert(alert);
+            alerts.push(alert);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error("Geofence check error:", err);
   }
 
   return alerts;

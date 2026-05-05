@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, useLocation } from "react-router";
+import { cn } from "~/lib/utils";
 
 type NavigationItem = {
   label: string;
@@ -18,7 +19,7 @@ const navigationItems: NavigationItem[] = [
 
 export function Sidebar() {
   return (
-    <aside className="fixed top-0 left-0 z-50 hidden h-screen w-64 flex-col border-r border-[#abadaf]/15 bg-[#eef1f3] py-6 lg:flex">
+    <aside className="fixed top-0 left-0 z-50 hidden h-screen w-[280px] flex-col border-r border-[#E5E9EF] bg-white lg:flex">
       <SidebarContent />
     </aside>
   );
@@ -47,7 +48,7 @@ export function SidebarSheet() {
       />
 
       <aside
-        className={`fixed top-0 left-0 z-[110] flex h-screen w-[84vw] max-w-72 flex-col border-r border-[#abadaf]/15 bg-[#eef1f3] py-6 shadow-2xl transition-transform duration-300 lg:hidden ${
+        className={`fixed top-0 left-0 z-[110] flex h-screen w-[84vw] max-w-72 flex-col border-r border-[#E5E9EF] bg-white shadow-2xl transition-transform duration-300 lg:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -73,21 +74,65 @@ export function SidebarSheet() {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const [unreadAlertCount, setUnreadAlertCount] = useState(0);
+  const location = useLocation();
+
+  useEffect(() => {
+    // Initial fetch for unread alerts
+    const fetchCount = async () => {
+      try {
+        const response = await fetch("/api/alerts?resolved=false");
+        const data = await response.json();
+        if (data.ok) {
+          setUnreadAlertCount(data.alerts.length);
+        }
+      } catch (error) {
+        console.error("Failed to fetch alert count:", error);
+      }
+    };
+
+    fetchCount();
+
+    // Subscribe to SSE stream for real-time alert updates
+    const eventSource = new EventSource("/api/stream");
+    
+    eventSource.addEventListener("alert", (event) => {
+      try {
+        const alert = JSON.parse(event.data);
+        if (!alert.resolved) {
+          setUnreadAlertCount((prev) => prev + 1);
+        }
+      } catch (e) {
+        console.error("Failed to parse alert event", e);
+      }
+    });
+
+    return () => {
+      eventSource.close();
+    };
+  }, []);
+
+  // Optionally re-fetch when navigating to alerts page (to sync if resolved elsewhere)
+  useEffect(() => {
+    if (location.pathname === "/alerts") {
+      fetch("/api/alerts?resolved=false")
+        .then(res => res.json())
+        .then(data => {
+          if (data.ok) setUnreadAlertCount(data.alerts.length);
+        });
+    }
+  }, [location.pathname]);
+
   return (
     <>
-      <div className="mb-8 flex items-center gap-3 px-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#005f98] to-[#2aa7ff] shadow-lg">
-          <span
-            className="material-symbols-outlined text-white"
-            style={{ fontVariationSettings: "'FILL' 1" }}
-          >
-            package_2
-          </span>
+      <div className="flex items-center gap-[14px] px-[24px] py-[24px] border-b border-[#E5E9EF]">
+        <div className="w-11 h-11 rounded-[10px] bg-[#2196F3] flex items-center justify-center">
+          <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         </div>
-        <span className="text-xl font-bold text-[#2c2f31]">BioChest</span>
+        <span className="text-xl font-extrabold text-[#1A1D23]">BioChest</span>
       </div>
 
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 py-[10px]">
         {navigationItems.map((item) => (
           <NavLink
             key={item.label}
@@ -95,33 +140,38 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             end={item.to === "/"}
             onClick={onNavigate}
             className={({ isActive }) =>
-              isActive
-                ? "flex items-center border-r-4 border-[#00A3FF] bg-white/55 px-6 py-3 font-bold text-[#00A3FF]"
-                : "flex items-center px-6 py-3 text-[#2c2f31]/65 transition-colors duration-200 hover:bg-white/40 hover:text-[#00A3FF]"
+              cn(
+                "flex items-center gap-[12px] px-[24px] py-[12px] text-sm font-bold tracking-[0.5px] uppercase transition-all",
+                isActive
+                  ? "text-[#2196F3] bg-[#E3F2FD] border-r-[5px] border-[#2196F3]"
+                  : "text-[#6B7280] hover:bg-[#F8FAFC] hover:text-[#1A1D23]"
+              )
             }
           >
-            <span className="material-symbols-outlined mr-3">{item.icon}</span>
-            <span className="text-[0.75rem] uppercase tracking-wider">
-              {item.label}
-            </span>
+            <div className="flex w-full items-center justify-between">
+              <div className="flex items-center">
+                <span className="material-symbols-outlined !text-2xl mr-[14px] shrink-0">{item.icon}</span>
+                <span>{item.label}</span>
+              </div>
+              {item.label === "Alerts" && unreadAlertCount > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-2xs font-bold text-white">
+                  {unreadAlertCount}
+                </span>
+              )}
+            </div>
           </NavLink>
         ))}
       </nav>
 
-      <div className="mt-auto border-t border-[#abadaf]/10 px-6 pt-6">
-        <div className="flex items-center gap-3">
-          <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQDymKpj2Ht3GRgX7netJmM_koEGty6bDfeOHQD5gDbyr9K_phwvitHFtsSF078GwOEoB0GQfwDQNzoxvDz4lpZbggJAQWLQULFGKsNPkbQKkzkKoAQiWSiGu2enJtpLLyotV3CH0ubKkMJlmxCHPe_TgiwNyKa6T10w59ZgGumfPOekemqhIfkmCm15EZ_SckLnDmfzbzX21lbG8DlRtFUIWZVurVDw9ab6bBzTjgI32DNyKlFF4KFf2kD0qcaNGrFhIDOE10GlL-"
-            alt="Admin User profile picture"
-            className="h-10 w-10 rounded-full border-2 border-[#2aa7ff]/20"
-          />
-          <div className="overflow-hidden">
-            <p className="truncate text-sm font-bold text-[#2c2f31]">Admin User</p>
-            <p className="truncate text-[0.65rem] text-[#595c5e]">Warehouse A</p>
-          </div>
+      <div className="px-[24px] py-[20px] border-t border-[#E5E9EF] flex items-center gap-[12px]">
+        <div className="w-10 h-10 rounded-full bg-[#667eea] flex items-center justify-center text-sm font-bold text-white">
+          AU
+        </div>
+        <div>
+          <p className="text-sm font-bold text-[#1A1D23]">Admin User</p>
+          <p className="text-xs-sm font-medium text-[#6B7280]">Warehouse A</p>
         </div>
       </div>
     </>
   );
 }
-

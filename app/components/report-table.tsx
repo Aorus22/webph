@@ -34,14 +34,14 @@ export function ReportTable({ data, loading }: ReportTableProps) {
         <table className="w-full text-left text-sm text-[#2c2f31]">
           <thead className="bg-[#f5f7f9] text-[#595c5e]">
             <tr>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider">Unit</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider">Lokasi</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider">Uptime</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider text-center">Alert</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider text-right">Avg Suhu</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider text-right">Avg pH</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider text-right">Avg Amonia</th>
-              <th className="px-4 py-3 font-medium uppercase text-[10px] tracking-wider text-right">Status</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider">Unit</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider">Lokasi</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider">Uptime</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider text-center">Alert</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider text-right">Avg Suhu</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider text-right">Avg pH</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider text-right">Avg Amonia</th>
+              <th className="px-4 py-3 font-medium uppercase text-xs tracking-wider text-right">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#abadaf]/15">
@@ -53,13 +53,13 @@ export function ReportTable({ data, loading }: ReportTableProps) {
                 </td>
                 <td className="px-4 py-3 text-[#595c5e]">98.5%</td>
                 <td className="px-4 py-3 text-center">
-                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${item.alertCount > 0 ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
+                   <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs-sm font-bold ${item.alertCount > 0 ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
                     {item.alertCount}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right font-mono text-[13px]">{item.avgTemp.toFixed(1)}°C</td>
-                <td className="px-4 py-3 text-right font-mono text-[13px]">{item.avgPh.toFixed(2)}</td>
-                <td className="px-4 py-3 text-right font-mono text-[13px]">{item.avgGas.toFixed(0)} ppm</td>
+                <td className="px-4 py-3 text-right text-xs-sm">{item.avgTemp.toFixed(1)}°C</td>
+                <td className="px-4 py-3 text-right text-xs-sm">{item.avgPh.toFixed(2)}</td>
+                <td className="px-4 py-3 text-right text-xs-sm">{item.avgGas.toFixed(0)} ppm</td>
                 <td className="px-4 py-3 text-right">
                   <StatusBadge status={item.latestStatus} />
                 </td>
@@ -81,10 +81,10 @@ function getLocation(sensorId: string) {
 function StatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   if (normalized === "critical" || normalized === "kritis") {
-    return <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Kritis</span>;
+    return <span className="inline-block px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700 border border-red-200">Kritis</span>;
   }
   if (normalized === "warning" || normalized === "peringatan") {
-    return <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">Peringatan</span>;
+    return <span className="inline-block px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200">Peringatan</span>;
   }
-  return <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Normal</span>;
+  return <span className="inline-block px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Normal</span>;
 }

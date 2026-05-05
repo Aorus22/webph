@@ -69,10 +69,10 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
     <DashboardLayout>
       <div className="flex flex-col gap-6">
         <section className="rounded-2xl border border-[#abadaf]/15 bg-white p-5 sm:p-8">
-          <h1 className="text-2xl font-extrabold text-[#005f98] sm:text-3xl">
+          <h1 className="text-3xl font-extrabold text-[#005f98] sm:text-5xl">
             Existing Boxes
           </h1>
-          <p className="mt-3 max-w-2xl text-sm text-[#595c5e] sm:text-base">
+          <p className="mt-4 max-w-3xl text-base font-medium text-[#595c5e] sm:text-lg">
             Daftar unit BioChest aktif. Berikut adalah status terbaru dari setiap perangkat per lokasi.
           </p>
         </section>
@@ -90,13 +90,13 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                   </div>
                   <div>
                     <h3 className="font-bold text-[#005f98]">ID: {item.sensorId}</h3>
-                    <p className="text-[10px] font-medium tracking-wider text-[#595c5e] uppercase">
+                    <p className="text-xs font-medium tracking-wider text-[#595c5e] uppercase">
                       BioChest Unit
                     </p>
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
                     item.status === "Stable"
                       ? "bg-emerald-100 text-emerald-700"
                       : "bg-amber-100 text-amber-700"
@@ -114,20 +114,20 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#595c5e]">
                           Lokasi
                         </p>
                         <a
                           href={`https://www.google.com/maps?q=${item.lat},${item.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[10px] font-bold text-[#005f98] hover:underline"
+                          className="text-xs font-bold text-[#005f98] hover:underline"
                         >
                           Buka Peta
                         </a>
                       </div>
                       <BoxAddress lat={item.lat} lng={item.lng} index={idx} />
-                      <p className="text-[9px] text-[#595c5e] mt-0.5">
+                      <p className="text-2xs text-[#595c5e] mt-0.5">
                         {item.lat.toFixed(4)}, {item.lng.toFixed(4)}
                       </p>
                     </div>
@@ -137,7 +137,7 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-orange-600">
                         <Thermometer size={14} />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                        <span className="text-xs font-bold uppercase tracking-wider">
                           Suhu
                         </span>
                       </div>
@@ -149,7 +149,7 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-blue-600">
                         <Droplets size={14} />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                        <span className="text-xs font-bold uppercase tracking-wider">
                           pH
                         </span>
                       </div>
@@ -161,12 +161,12 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-purple-600">
                         <Wind size={14} />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                        <span className="text-xs font-bold uppercase tracking-wider">
                           NH3
                         </span>
                       </div>
                       <p className="text-lg font-extrabold text-[#1a1c1e]">
-                        {item.gas.toFixed(1)} <span className="text-[10px] font-medium text-[#595c5e]">ppm</span>
+                        {item.gas.toFixed(1)} <span className="text-xs font-medium text-[#595c5e]">ppm</span>
                       </p>
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
 
                 <div className="mt-6 flex items-center justify-between border-t border-[#abadaf]/10 pt-4">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#595c5e]">
                       Freshness
                     </p>
                     <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
@@ -191,10 +191,10 @@ export default function BoxesPage({ loaderData }: Route.ComponentProps) {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#595c5e]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#595c5e]">
                       Last Updated
                     </p>
-                    <p className="text-[10px] font-medium text-[#1a1c1e]">
+                    <p className="text-xs font-medium text-[#1a1c1e]">
                       {new Date(item.createdAt).toLocaleTimeString()}
                     </p>
                   </div>

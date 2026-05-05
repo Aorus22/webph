@@ -15,4 +15,7 @@ export default [
   route("api/users", "routes/api.users.ts"),
   route("api/alerts", "routes/api.alerts.ts"),
   route("api/thresholds", "routes/api.thresholds.ts"),
+  route("api/reports", "routes/api.reports.ts"),
+  route("api/settings", "routes/api.settings.ts"),
+  route("api/devices", "routes/api.devices.ts"),
 ] satisfies RouteConfig;

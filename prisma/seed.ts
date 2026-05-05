@@ -33,6 +33,39 @@ async function main() {
   }
 
   console.log(`Seeded ${thresholds.length} threshold defaults`);
+
+  await prisma.systemSetting.upsert({
+    where: { id: "singleton" },
+    update: {},
+    create: {
+      id: "singleton",
+      orgName: "Tanah Air Digital",
+      mainLocation: "Warehouse A",
+    },
+  });
+
+  console.log("Seeded default system settings");
+
+  const devices = [
+    { id: "1042", name: "BioBox #1042", location: "Warehouse A", refLat: -7.5561, refLng: 110.8317 },
+    { id: "2043", name: "BioBox #2043", location: "Warehouse A", refLat: -7.5572, refLng: 110.8325 },
+    { id: "9001", name: "BioBox #9001", location: "Warehouse B", refLat: -7.5590, refLng: 110.8340 },
+  ];
+
+  for (const d of devices) {
+    await prisma.device.upsert({
+      where: { id: d.id },
+      update: {
+        name: d.name,
+        location: d.location,
+        refLat: d.refLat,
+        refLng: d.refLng,
+      },
+      create: d,
+    });
+  }
+
+  console.log(`Seeded ${devices.length} devices`);
 }
 
 main()

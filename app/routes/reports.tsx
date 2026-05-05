@@ -1,8 +1,11 @@
 import { useSearchParams, useLoaderData, useNavigation } from "react-router";
-import { format, subDays, startOfDay } from "date-fns";
+import { format, subDays, startOfDay, parseISO, isValid } from "date-fns";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import { ReportTable } from "~/components/report-table";
 import { Button } from "~/components/ui/button";
+import { exportToPdf } from "~/lib/pdf-export";
+import { LocationMap } from "~/components/location-map";
+import { getReportData } from "~/lib/server/report-queries";
 import type { ReportDataItem } from "~/lib/server/report-queries";
 
 export async function loader({ request }: import("react-router").LoaderFunctionArgs) {
@@ -10,30 +13,29 @@ export async function loader({ request }: import("react-router").LoaderFunctionA
   await requireAuth(request);
 
   const url = new URL(request.url);
-  let start = url.searchParams.get("start");
-  let end = url.searchParams.get("end");
+  let startStr = url.searchParams.get("start");
+  let endStr = url.searchParams.get("end");
 
-  // Default to last 7 days if not provided
-  if (!start || !end) {
-    const defaultEnd = new Date();
-    const defaultStart = subDays(defaultEnd, 7);
-    start = defaultStart.toISOString();
-    end = defaultEnd.toISOString();
-  }
-
-  // Fetch report data from API
-  const apiRes = await fetch(`${new URL(request.url).origin}/api.reports?start=${start}&end=${end}`, {
-    headers: {
-      cookie: request.headers.get("cookie") || "",
-    }
-  });
+  const now = new Date();
+  const defaultStart = subDays(now, 7);
   
-  const result = await apiRes.json();
+  const startDate = startStr ? parseISO(startStr) : defaultStart;
+  const endDate = endStr ? parseISO(endStr) : now;
+
+  const validStart = isValid(startDate) ? startDate : defaultStart;
+  const validEnd = isValid(endDate) ? endDate : now;
+
+  let reportData: ReportDataItem[] = [];
+  try {
+    reportData = await getReportData(validStart, validEnd);
+  } catch (error) {
+    console.error("Failed to fetch report data:", error);
+  }
   
   return { 
-    reportData: (result.ok ? result.data : []) as ReportDataItem[],
-    start,
-    end
+    reportData,
+    start: validStart.toISOString(),
+    end: validEnd.toISOString()
   };
 }
 
@@ -60,75 +62,135 @@ export default function ReportsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 max-w-7xl mx-auto">
+      <div className="space-y-6 max-w-7xl mx-auto">
+        {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold text-[#2c2f31] tracking-tight">Reports</h1>
-            <p className="text-[#595c5e] mt-1">Ringkasan data sensor suhu, pH, dan amonia dari seluruh unit BioChest.</p>
+            <h1 className="text-2xl font-bold text-[#1A1D23] tracking-tight">Reports</h1>
+            <p className="text-sm text-[#6B7280] mt-1">Ringkasan data sensor suhu, pH, dan amonia dari seluruh unit BioChest.</p>
           </div>
-          <div className="flex items-center gap-3">
-             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-100">
-               <span className="relative flex h-2 w-2">
-                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-               </span>
-               Live System
+          <div className="flex items-center gap-2">
+             <div className="flex items-center gap-1.5 px-3 py-1 bg-[#ECFDF5] text-[#059669] rounded-full text-sm font-medium">
+               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
+               Live
              </div>
+             <Button 
+                variant="outline" 
+                className="h-9 px-4 text-sm font-medium bg-[#2196F3] text-white border-none hover:bg-[#1976D2]"
+                onClick={() => exportToPdf(reportData, start, end)}
+              >
+                Download PDF
+              </Button>
           </div>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-4 bg-white p-4 rounded-2xl border border-[#abadaf]/15 shadow-sm">
-          <div className="flex bg-[#f5f7f9] p-1 rounded-xl border border-[#abadaf]/10">
+        <div className="flex flex-wrap items-center gap-3 bg-white p-3 rounded-xl border border-[#E5E9EF]">
+          <div className="flex bg-[#F5F7F9] p-1 rounded-lg border border-[#E5E9EF]">
             <button 
               onClick={() => setRange(0)}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${isRangeActive(start, 0) ? 'bg-white text-[#005f98] shadow-sm' : 'text-[#595c5e] hover:text-[#2c2f31]'}`}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${isRangeActive(start, 0) ? 'bg-white text-[#2196F3] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1D23]'}`}
             >
               Hari Ini
             </button>
             <button 
               onClick={() => setRange(7)}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${isRangeActive(start, 7) ? 'bg-white text-[#005f98] shadow-sm' : 'text-[#595c5e] hover:text-[#2c2f31]'}`}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${isRangeActive(start, 7) ? 'bg-white text-[#2196F3] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1D23]'}`}
             >
               7 Hari
             </button>
             <button 
               onClick={() => setRange(30)}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${isRangeActive(start, 30) ? 'bg-white text-[#005f98] shadow-sm' : 'text-[#595c5e] hover:text-[#2c2f31]'}`}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${isRangeActive(start, 30) ? 'bg-white text-[#2196F3] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1D23]'}`}
             >
               30 Hari
             </button>
           </div>
           
-          <div className="h-8 w-px bg-[#abadaf]/20 mx-1 hidden lg:block"></div>
-          
-          <div className="text-xs font-bold text-[#595c5e] bg-[#f5f7f9] px-4 py-2 rounded-xl border border-[#abadaf]/10">
-            {format(new Date(start), "d MMM yyyy")} — {format(new Date(end), "d MMM yyyy")}
+          <div className="flex items-center gap-2 bg-[#F5F7F9] p-1 rounded-lg border border-[#E5E9EF]">
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-xs font-bold text-[#6B7280] uppercase tracking-wider">Dari</span>
+              <input 
+                type="date" 
+                value={format(new Date(start), "yyyy-MM-dd")}
+                onChange={(e) => setSearchParams({ start: new Date(e.target.value).toISOString(), end })}
+                className="bg-transparent text-sm font-medium text-[#1A1D23] focus:outline-none"
+              />
+            </div>
+            <div className="h-4 w-px bg-[#E5E9EF]"></div>
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-xs font-bold text-[#6B7280] uppercase tracking-wider">Ke</span>
+              <input 
+                type="date" 
+                value={format(new Date(end), "yyyy-MM-dd")}
+                onChange={(e) => setSearchParams({ start, end: new Date(e.target.value).toISOString() })}
+                className="bg-transparent text-sm font-medium text-[#1A1D23] focus:outline-none"
+              />
+            </div>
           </div>
-
-          <div className="flex-1"></div>
-
-          <Button variant="outline" className="h-10 px-4 text-xs font-bold border-[#abadaf]/30 hover:bg-[#f5f7f9] text-[#2c2f31]">
-            <svg className="w-4 h-4 mr-2 text-[#005f98]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            Download PDF
-          </Button>
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard label="Total Alerts" value={totalAlerts.toString()} sub="Berdasarkan periode" color="text-red-600" />
-          <KPICard label="Rata-rata Suhu" value={`${avgTemp.toFixed(1)}°C`} sub="Rentang normal" color="text-[#005f98]" />
-          <KPICard label="Rata-rata pH" value={avgPh.toFixed(2)} sub="Stabil" color="text-purple-600" />
-          <KPICard label="Rata-rata Amonia" value={`${avgAmonia.toFixed(0)} ppm`} sub="Perlu dipantau" color="text-amber-600" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <RKPI label="Total Alerts" value={totalAlerts.toString()} sub="+3 vs minggu lalu" />
+          <RKPI label="Rata-rata Suhu" value={`${avgTemp.toFixed(1)}°C`} sub="Rentang normal" />
+          <RKPI label="Rata-rata pH" value={avgPh.toFixed(2)} sub="Stabil" />
+          <RKPI label="Rata-rata Amonia" value={`${avgAmonia.toFixed(0)} ppm`} sub="Perlu dipantau" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Bar chart mock as per html */}
+          <div className="bg-white border border-[#E5E9EF] rounded-xl p-4">
+            <div className="flex justify-between items-center mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-[#1A1D23]">Frekuensi alert per sensor per hari</h3>
+                <p className="text-sm text-[#6B7280]">Periode terpilih</p>
+              </div>
+            </div>
+            <div className="flex gap-4 mb-3">
+              <LegendItem color="bg-[#F59E0B]" label="Suhu" />
+              <LegendItem color="bg-[#8B5CF6]" label="pH" />
+              <LegendItem color="bg-[#EF4444]" label="Amonia" />
+            </div>
+            <div className="flex items-end gap-1.5 h-[120px] pb-5">
+              {[30, 50, 80, 40, 20, 45, 70].map((h, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full">
+                  <div className="w-full flex items-end h-full gap-0.5">
+                    <div className="flex-1 bg-[#F59E0B] rounded-t-sm" style={{ height: `${h}%`, opacity: 0.85 }}></div>
+                    <div className="flex-1 bg-[#8B5CF6] rounded-t-sm" style={{ height: `${h*0.7}%`, opacity: 0.85 }}></div>
+                    <div className="flex-1 bg-[#EF4444] rounded-t-sm" style={{ height: `${h*0.9}%`, opacity: 0.85 }}></div>
+                  </div>
+                  <span className="text-xs text-[#6B7280]">{['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i]}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* GPS Map Card */}
+          <div className="bg-white border border-[#E5E9EF] rounded-xl p-4">
+            <div className="flex justify-between items-center mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-[#1A1D23]">Lokasi GPS semua unit</h3>
+                <p className="text-sm text-[#6B7280]">Posisi terakhir diperbarui</p>
+              </div>
+            </div>
+            <div className="h-[140px] rounded-lg overflow-hidden border border-[#E5E9EF]">
+              <LocationMap latitude={-7.5561} longitude={110.8317} zoom={13} location="Warehouse A" />
+            </div>
+            <div className="flex flex-wrap gap-3 mt-3">
+               <MapDot color="bg-[#2196F3]" label="#1042 · Warehouse A" />
+               <MapDot color="bg-[#10B981]" label="#1037 · Warehouse A" />
+               <MapDot color="bg-[#F59E0B]" label="#1021 · Warehouse B" />
+               <MapDot color="bg-[#8B5CF6]" label="#1009 · Warehouse B" />
+            </div>
+          </div>
         </div>
 
         {/* Table */}
-        <div className="space-y-4">
-           <div className="flex items-center justify-between px-1">
-            <h3 className="text-[11px] font-black text-[#595c5e] uppercase tracking-[0.2em]">Ringkasan Performa Unit</h3>
-            <div className="text-[10px] font-bold text-[#005f98] bg-[#005f98]/5 px-2 py-1 rounded-md">Total {reportData.length} BioChest aktif</div>
+        <div className="bg-white border border-[#E5E9EF] rounded-xl p-4">
+           <div className="mb-4">
+            <h3 className="text-sm font-medium text-[#1A1D23]">Ringkasan performa unit</h3>
+            <p className="text-sm text-[#6B7280]">Detail data sensor per unit</p>
           </div>
           <ReportTable data={reportData} loading={isLoading} />
         </div>
@@ -137,12 +199,30 @@ export default function ReportsPage() {
   );
 }
 
-function KPICard({ label, value, sub, color }: { label: string, value: string, sub: string, color: string }) {
+function RKPI({ label, value, sub }: { label: string, value: string, sub: string }) {
   return (
-    <div className="bg-white p-5 rounded-2xl border border-[#abadaf]/15 shadow-sm hover:shadow-md transition-shadow">
-      <div className="text-[10px] uppercase font-black text-[#abadaf] tracking-widest mb-2">{label}</div>
-      <div className={`text-3xl font-mono font-bold ${color}`}>{value}</div>
-      <div className="text-[11px] font-medium text-[#595c5e] mt-2 opacity-80">{sub}</div>
+    <div className="bg-white p-4 rounded-xl border border-[#E5E9EF]">
+      <div className="text-xs uppercase font-bold text-[#6B7280] tracking-wider mb-1.5">{label}</div>
+      <div className="text-2xl font-semibold text-[#1A1D23] leading-none">{value}</div>
+      <div className="text-xs-sm text-[#6B7280] mt-1.5">{sub}</div>
+    </div>
+  );
+}
+
+function LegendItem({ color, label }: { color: string, label: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className={`w-2 h-2 rounded-full ${color}`}></div>
+      <span className="text-xs-sm text-[#6B7280]">{label}</span>
+    </div>
+  );
+}
+
+function MapDot({ color, label }: { color: string, label: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className={`w-2.5 h-2.5 rounded-full ${color}`}></div>
+      <span className="text-xs-sm text-[#6B7280]">{label}</span>
     </div>
   );
 }

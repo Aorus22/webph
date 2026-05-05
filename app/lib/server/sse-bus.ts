@@ -1,19 +1,36 @@
 import type { TelemetryPoint } from "~/lib/telemetry";
+import type { Alert } from "@prisma/client";
 
-type Listener = (entry: TelemetryPoint) => void;
+type TelemetryListener = (entry: TelemetryPoint) => void;
+type AlertListener = (alert: Alert) => void;
 
-const listeners = new Set<Listener>();
+const telemetryListeners = new Set<TelemetryListener>();
+const alertListeners = new Set<AlertListener>();
 
 export function publishTelemetry(entry: TelemetryPoint): void {
-  for (const listener of listeners) {
+  for (const listener of telemetryListeners) {
     listener(entry);
   }
 }
 
-export function subscribeTelemetry(listener: Listener): () => void {
-  listeners.add(listener);
+export function subscribeTelemetry(listener: TelemetryListener): () => void {
+  telemetryListeners.add(listener);
 
   return () => {
-    listeners.delete(listener);
+    telemetryListeners.delete(listener);
+  };
+}
+
+export function publishAlert(alert: Alert): void {
+  for (const listener of alertListeners) {
+    listener(alert);
+  }
+}
+
+export function subscribeAlert(listener: AlertListener): () => void {
+  alertListeners.add(listener);
+
+  return () => {
+    alertListeners.delete(listener);
   };
 }

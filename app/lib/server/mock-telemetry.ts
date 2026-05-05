@@ -38,16 +38,25 @@ function createMockPoint(
   sensorId: string,
   seed: { id: number; createdAt: string },
 ): TelemetryPoint {
-  const temp = round(randomBetween(27.8, 29.2), 2);
-  const ph = round(randomBetween(5.2, 6.1), 2);
-  const gas = round(randomBetween(300, 390), 1);
-  const freshness = round(randomBetween(25, 75), 1);
+  const temp = round(randomBetween(2.0, 8.0), 2); // Colder is better for fish
+  const ph = round(randomBetween(6.0, 7.5), 2);   // Neutral pH is better
+  const gas = round(randomBetween(5.0, 60.0), 1); // Low ammonia is better
 
-  const lat = round(randomBetween(-6.2188, -6.1988), 6);
-  const lng = round(randomBetween(106.8356, 106.8556), 6);
+  // Freshness calculation based on these 3 factors
+  // Temp ideal: 4C, Ph ideal: 6.8, Gas ideal: < 20
+  const tempPenalty = Math.abs(temp - 4) * 5;
+  const phPenalty = Math.abs(ph - 6.8) * 15;
+  const gasPenalty = gas > 20 ? (gas - 20) * 0.8 : 0;
+  
+  const freshnessBase = 100 - (tempPenalty + phPenalty + gasPenalty);
+  const freshness = round(Math.max(0, Math.min(100, freshnessBase)), 1);
 
-  const condition = freshness < 35 ? "Poor" : freshness < 65 ? "Fair" : "Good";
-  const status = ph < 5.7 ? "Warning" : "Stable";
+  // Surakarta Coordinates (~ -7.5666, 110.8167)
+  const lat = round(randomBetween(-7.5800, -7.5500), 6);
+  const lng = round(randomBetween(110.8000, 110.8300), 6);
+
+  const condition = freshness > 80 ? "Excellent" : freshness > 60 ? "Good" : freshness > 40 ? "Fair" : "Poor";
+  const status = freshness < 50 || gas > 50 || temp > 10 ? "Warning" : "Stable";
 
   return {
     id: seed.id,

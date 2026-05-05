@@ -15,6 +15,8 @@ export function SettingsGeneralTab({ isAdmin }: GeneralTabProps) {
     mainLocation: "",
     timezone: "Asia/Jakarta",
     tempUnit: "Celsius (°C)",
+    ammoniaUnit: "ppm",
+    dateFormat: "DD/MM/YYYY",
     refreshInterval: 30,
   });
 
@@ -30,6 +32,8 @@ export function SettingsGeneralTab({ isAdmin }: GeneralTabProps) {
               mainLocation: data.settings.mainLocation || "",
               timezone: data.settings.timezone || "Asia/Jakarta",
               tempUnit: data.settings.tempUnit || "Celsius (°C)",
+              ammoniaUnit: data.settings.ammoniaUnit || "ppm",
+              dateFormat: data.settings.dateFormat || "DD/MM/YYYY",
               refreshInterval: data.settings.refreshInterval || 30,
             });
           }
@@ -82,94 +86,127 @@ export function SettingsGeneralTab({ isAdmin }: GeneralTabProps) {
   }
 
   return (
-    <div className="rounded-2xl border border-[#abadaf]/15 bg-white p-8">
-      <h2 className="text-xl font-bold text-[#005f98] mb-6">General Settings</h2>
-      
-      <div className="space-y-6 max-w-xl">
-        <div>
-          <label className="block text-sm font-semibold text-[#2c2f31] mb-2">
-            Nama Organisasi
-          </label>
-          <input
-            type="text"
-            name="orgName"
-            value={settings.orgName}
-            onChange={handleChange}
-            disabled={!isAdmin || saving}
-            className="w-full rounded-lg border border-[#abadaf]/30 bg-white px-4 py-2.5 text-sm text-[#2c2f31] outline-none transition-all placeholder:text-[#abadaf] focus:border-[#005f98] focus:ring-2 focus:ring-[#005f98]/20 disabled:opacity-50"
-          />
+    <div className="flex flex-col gap-3.5">
+      <div className="bg-white border border-[#E5E9EF] rounded-xl overflow-hidden shadow-sm">
+        <div className="px-[18px] py-[14px] border-b border-[#E5E9EF]">
+          <h3 className="text-xs-sm font-medium text-[#1A1D23]">Informasi organisasi</h3>
+          <p className="text-xs-sm text-[#6B7280] mt-0.5">Data dasar workspace</p>
         </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-[#2c2f31] mb-2">
-            Lokasi Utama
-          </label>
-          <input
-            type="text"
-            name="mainLocation"
-            value={settings.mainLocation}
-            onChange={handleChange}
-            disabled={!isAdmin || saving}
-            className="w-full rounded-lg border border-[#abadaf]/30 bg-white px-4 py-2.5 text-sm text-[#2c2f31] outline-none transition-all placeholder:text-[#abadaf] focus:border-[#005f98] focus:ring-2 focus:ring-[#005f98]/20 disabled:opacity-50"
-          />
+        <div className="flex flex-col">
+          <SettingsRow label="Nama organisasi">
+            <input
+              type="text"
+              name="orgName"
+              value={settings.orgName}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-[200px] outline-none focus:border-[#2196F3]"
+            />
+          </SettingsRow>
+          <SettingsRow label="Lokasi utama">
+            <input
+              type="text"
+              name="mainLocation"
+              value={settings.mainLocation}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-[200px] outline-none focus:border-[#2196F3]"
+            />
+          </SettingsRow>
+          <SettingsRow label="Zona waktu">
+            <select
+              name="timezone"
+              value={settings.timezone}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white cursor-pointer outline-none focus:border-[#2196F3]"
+            >
+              <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+              <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+              <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+            </select>
+          </SettingsRow>
         </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-[#2c2f31] mb-2">
-            Zona Waktu
-          </label>
-          <select
-            name="timezone"
-            value={settings.timezone}
-            onChange={handleChange}
-            disabled={!isAdmin || saving}
-            className="w-full rounded-lg border border-[#abadaf]/30 bg-white px-4 py-2.5 text-sm text-[#2c2f31] outline-none transition-all focus:border-[#005f98] focus:ring-2 focus:ring-[#005f98]/20 disabled:opacity-50"
-          >
-            <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
-            <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
-            <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-[#2c2f31] mb-2">
-            Satuan Suhu
-          </label>
-          <select
-            name="tempUnit"
-            value={settings.tempUnit}
-            onChange={handleChange}
-            disabled={!isAdmin || saving}
-            className="w-full rounded-lg border border-[#abadaf]/30 bg-white px-4 py-2.5 text-sm text-[#2c2f31] outline-none transition-all focus:border-[#005f98] focus:ring-2 focus:ring-[#005f98]/20 disabled:opacity-50"
-          >
-            <option value="Celsius (°C)">Celsius (°C)</option>
-            <option value="Fahrenheit (°F)">Fahrenheit (°F)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-[#2c2f31] mb-2">
-            Interval Refresh UI (Detik)
-          </label>
-          <input
-            type="number"
-            name="refreshInterval"
-            value={settings.refreshInterval}
-            onChange={handleChange}
-            disabled={!isAdmin || saving}
-            min="10"
-            className="w-full rounded-lg border border-[#abadaf]/30 bg-white px-4 py-2.5 text-sm text-[#2c2f31] outline-none transition-all placeholder:text-[#abadaf] focus:border-[#005f98] focus:ring-2 focus:ring-[#005f98]/20 disabled:opacity-50"
-          />
-        </div>
-
-        {isAdmin && (
-          <div className="pt-4">
-            <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto px-8">
-              {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-            </Button>
-          </div>
-        )}
       </div>
+
+      <div className="bg-white border border-[#E5E9EF] rounded-xl overflow-hidden shadow-sm">
+        <div className="px-[18px] py-[14px] border-b border-[#E5E9EF]">
+          <h3 className="text-xs-sm font-medium text-[#1A1D23]">Preferensi tampilan</h3>
+          <p className="text-xs-sm text-[#6B7280] mt-0.5">Format data dan refresh</p>
+        </div>
+        <div className="flex flex-col">
+          <SettingsRow label="Satuan suhu">
+            <select
+              name="tempUnit"
+              value={settings.tempUnit}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white cursor-pointer"
+            >
+              <option value="Celsius (°C)">Celsius (°C)</option>
+              <option value="Fahrenheit (°F)">Fahrenheit (°F)</option>
+            </select>
+          </SettingsRow>
+          <SettingsRow label="Satuan amonia">
+            <select
+              name="ammoniaUnit"
+              value={settings.ammoniaUnit}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white cursor-pointer"
+            >
+              <option value="ppm">ppm (mg/L)</option>
+              <option value="ppb">ppb</option>
+            </select>
+          </SettingsRow>
+          <SettingsRow label="Format tanggal">
+            <select
+              name="dateFormat"
+              value={settings.dateFormat}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white cursor-pointer"
+            >
+              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+            </select>
+          </SettingsRow>
+          <SettingsRow label="Interval refresh data">
+            <select
+              name="refreshInterval"
+              value={settings.refreshInterval}
+              onChange={handleChange}
+              disabled={!isAdmin || saving}
+              className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white cursor-pointer"
+            >
+              <option value="30">Setiap 30 detik</option>
+              <option value="60">Setiap 1 menit</option>
+              <option value="300">Setiap 5 menit</option>
+            </select>
+          </SettingsRow>
+        </div>
+      </div>
+
+      {isAdmin && (
+        <div className="flex justify-end pt-2">
+          <Button 
+            onClick={handleSave} 
+            disabled={saving} 
+            className="bg-[#2196F3] hover:bg-[#1976D2] text-white text-xs font-medium h-9 px-6 border-none"
+          >
+            {saving ? "Menyimpan..." : "Simpan perubahan"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SettingsRow({ label, children }: { label: string, children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between px-[18px] py-3 border-b border-[#E5E9EF] last:border-b-0">
+      <div className="text-xs-sm text-[#1A1D23]">{label}</div>
+      {children}
     </div>
   );
 }

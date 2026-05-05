@@ -1,11 +1,12 @@
 import type { LoaderFunctionArgs } from "react-router";
+import type { Alert } from "@prisma/client";
 import type { TelemetryPoint } from "~/lib/telemetry";
 import {
   getMockSensorIds,
   isMockMode,
   nextMockPoint,
 } from "~/lib/server/mock-telemetry";
-import { subscribeTelemetry } from "~/lib/server/sse-bus";
+import { subscribeTelemetry, subscribeAlert } from "~/lib/server/sse-bus";
 
 const encoder = new TextEncoder();
 
@@ -19,13 +20,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
-      const send = (entry: TelemetryPoint) => {
+      const sendTelemetry = (entry: TelemetryPoint) => {
         if (sensorIdFilter && entry.sensorId !== sensorIdFilter) {
           return;
         }
 
         controller.enqueue(encoder.encode(`event: telemetry\n`));
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(entry)}\n\n`));
+      };
+
+      const sendAlert = (alert: Alert) => {
+        if (sensorIdFilter && alert.sensorId !== sensorIdFilter) {
+          return;
+        }
+
+        controller.enqueue(encoder.encode(`event: alert\n`));
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(alert)}\n\n`));
       };
 
       controller.enqueue(
@@ -38,7 +48,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ),
       );
 
-      let cleanup: (() => void) | undefined;
+      let cleanupTelemetry: (() => void) | undefined;
+      let cleanupAlert: (() => void) | undefined;
       let interval: NodeJS.Timeout | undefined;
       let keepAlive: NodeJS.Timeout | undefined;
 
@@ -46,11 +57,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
         const sensors = sensorIdFilter ? [sensorIdFilter] : getMockSensorIds();
         interval = setInterval(() => {
           for (const sensorId of sensors) {
-            send(nextMockPoint(sensorId));
+            sendTelemetry(nextMockPoint(sensorId));
           }
         }, 5000);
       } else {
-        cleanup = subscribeTelemetry(send);
+        cleanupTelemetry = subscribeTelemetry(sendTelemetry);
+        cleanupAlert = subscribeAlert(sendAlert);
       }
 
       keepAlive = setInterval(() => {
@@ -58,7 +70,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       }, 15000);
 
       request.signal.addEventListener("abort", () => {
-        cleanup?.();
+        cleanupTelemetry?.();
+        cleanupAlert?.();
         if (interval) {
           clearInterval(interval);
         }

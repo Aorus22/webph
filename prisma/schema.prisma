@@ -60,3 +60,52 @@ model Alert {
   @@index([sensorId, createdAt])
   @@map("alerts")
 }
+
+model SystemSetting {
+  id              String   @id @default("singleton")
+  orgName         String   @default("Tanah Air Digital")
+  mainLocation    String   @default("Warehouse A")
+  timezone        String   @default("Asia/Jakarta")
+  tempUnit        String   @default("Celsius (°C)")
+  ammoniaUnit     String   @default("ppm")
+  dateFormat      String   @default("DD/MM/YYYY")
+  refreshInterval Int      @default(30) // seconds
+  
+  // Geofence
+  geofenceActive  Boolean  @default(false)
+  geofenceRadius  Float    @default(500.0) // meters
+  gpsUpdateInterval Int    @default(5) // minutes
+  
+  // Notifications
+  notifyEmail     Boolean  @default(false)
+  notifyWhatsApp  Boolean  @default(false)
+  notifyApp       Boolean  @default(true)
+  notifySMS       Boolean  @default(false)
+  
+  notifySuhu      Boolean  @default(true)
+  notifyPH        Boolean  @default(true)
+  notifyAmmonia   Boolean  @default(true)
+  notifyGPS       Boolean  @default(true)
+
+  quietHoursActive Boolean @default(false)
+  quietHoursFrom   String  @default("22:00")
+  quietHoursTo     String  @default("06:00")
+
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model Device {
+  id           String   @id // Sensor ID (e.g., "1042")
+  name         String
+  location     String   @default("Unknown")
+  refLat       Float    @default(0.0)
+  refLng       Float    @default(0.0)
+  firmware     String   @default("1.0.0")
+  lastPing     DateTime? @map("last_ping")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("devices")
+}
