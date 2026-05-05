@@ -19,7 +19,7 @@ const navigationItems: NavigationItem[] = [
 
 export function Sidebar() {
   return (
-    <aside className="fixed top-0 left-0 z-50 hidden h-screen w-[280px] flex-col border-r border-[#E5E9EF] bg-white lg:flex">
+    <aside className="fixed top-0 left-0 z-50 hidden h-screen w-[260px] flex-col border-r border-slate-200 bg-white lg:flex">
       <SidebarContent />
     </aside>
   );
@@ -42,13 +42,13 @@ export function SidebarSheet() {
     <>
       <div
         onClick={() => setOpen(false)}
-        className={`fixed inset-0 z-[100] bg-[#132234]/45 transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-[100] bg-slate-900/40 transition-opacity lg:hidden ${
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
 
       <aside
-        className={`fixed top-0 left-0 z-[110] flex h-screen w-[84vw] max-w-72 flex-col border-r border-[#E5E9EF] bg-white shadow-2xl transition-transform duration-300 lg:hidden ${
+        className={`fixed top-0 left-0 z-[110] flex h-screen w-[84vw] max-w-72 flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 lg:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -62,7 +62,7 @@ export function SidebarSheet() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#abadaf]/30 bg-white text-[#2c2f31] lg:hidden"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden"
         aria-label="Open navigation"
       >
         <span className="material-symbols-outlined">menu</span>
@@ -125,14 +125,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <div className="flex items-center gap-[14px] px-[24px] py-[24px] border-b border-[#E5E9EF]">
-        <div className="w-11 h-11 rounded-[10px] bg-[#2196F3] flex items-center justify-center">
-          <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-200">
+        <div className="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center">
+          <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
         </div>
-        <span className="text-xl font-extrabold text-[#1A1D23]">BioChest</span>
+        <span className="text-lg font-semibold text-slate-900">BioChest</span>
       </div>
 
-      <nav className="flex-1 py-[10px]">
+      <nav className="flex-1 py-2">
         {navigationItems.map((item) => (
           <NavLink
             key={item.label}
@@ -141,20 +141,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-[12px] px-[24px] py-[12px] text-sm font-bold tracking-[0.5px] uppercase transition-all",
+                "flex items-center gap-3 px-5 py-2.5 text-sm font-medium transition-colors",
                 isActive
-                  ? "text-[#2196F3] bg-[#E3F2FD] border-r-[5px] border-[#2196F3]"
-                  : "text-[#6B7280] hover:bg-[#F8FAFC] hover:text-[#1A1D23]"
+                  ? "text-slate-900 bg-slate-100 border-r-2 border-slate-900"
+                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
               )
             }
           >
             <div className="flex w-full items-center justify-between">
               <div className="flex items-center">
-                <span className="material-symbols-outlined !text-2xl mr-[14px] shrink-0">{item.icon}</span>
+                <span className="material-symbols-outlined !text-xl mr-2">{item.icon}</span>
                 <span>{item.label}</span>
               </div>
               {item.label === "Alerts" && unreadAlertCount > 0 && (
-                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-2xs font-bold text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-medium text-white">
                   {unreadAlertCount}
                 </span>
               )}
@@ -163,13 +163,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="px-[24px] py-[20px] border-t border-[#E5E9EF] flex items-center gap-[12px]">
-        <div className="w-10 h-10 rounded-full bg-[#667eea] flex items-center justify-center text-sm font-bold text-white">
+      <div className="px-5 py-4 border-t border-slate-200 flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-sm font-medium text-white">
           AU
         </div>
         <div>
-          <p className="text-sm font-bold text-[#1A1D23]">Admin User</p>
-          <p className="text-xs-sm font-medium text-[#6B7280]">Warehouse A</p>
+          <p className="text-sm font-medium text-slate-900">Admin User</p>
+          <p className="text-xs text-slate-500">Warehouse A</p>
         </div>
       </div>
     </>

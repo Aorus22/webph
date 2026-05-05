@@ -217,32 +217,33 @@ export default function Home() {
 
   return (
     <DashboardLayout>
-      <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-6 md:flex-row md:items-center">
+      <header className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#005f98] sm:text-5xl">
-              BioChest #{selectedSensorId}
+          <div className="mb-2 flex items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+              BioChest
             </h1>
-            <span className="flex items-center gap-1 rounded-full bg-[#2aa7ff]/20 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest text-[#00253f]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2aa7ff]" />
-              {loadingHistory ? "Loading" : "Online"}
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              {loadingHistory ? "Loading" : "Live"}
             </span>
-            <span className="rounded-full bg-[#005f98]/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-widest uppercase text-[#005f98]">
-              API {apiMode}
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
+              {apiMode}
+            </span>
+            <span className="text-2xl font-extrabold text-slate-900 sm:text-4xl">
+              #{selectedSensorId}
             </span>
           </div>
-          <p className="flex items-center gap-2 text-sm font-medium text-[#595c5e] sm:text-base">
-            <span className="material-symbols-outlined text-sm">
-              developer_board
-            </span>
+          <p className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="material-symbols-outlined text-base">developer_board</span>
             ESP32 Connected via Secure Gateway 4
           </p>
         </div>
-        <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex items-center gap-3">
           <select
             value={selectedSensorId}
             onChange={(event) => setSelectedSensorId(event.target.value)}
-            className="h-auto min-w-0 rounded-full border border-[#cdd5dd] bg-white px-4 py-2.5 text-sm font-semibold text-[#2c2f31] sm:px-5 sm:py-3"
+            className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:border-slate-400 focus:outline-none"
           >
             {availableSensors.map((sensorId) => (
               <option key={sensorId} value={sensorId}>
@@ -250,24 +251,24 @@ export default function Home() {
               </option>
             ))}
           </select>
-          <Button className="flex h-auto items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#005f98] to-[#2aa7ff] px-5 py-2.5 text-sm font-bold text-white shadow-xl shadow-[#005f98]/20 transition-all hover:scale-[1.02] active:scale-95 sm:px-8 sm:py-3">
-            <span className="material-symbols-outlined">file_export</span>
-            Export Data
+          <Button className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800">
+            <span className="material-symbols-outlined mr-1.5 text-base">file_export</span>
+            Export
           </Button>
         </div>
       </header>
 
-      <section className="mb-5 grid grid-cols-1 gap-3 sm:mb-8 sm:gap-2 md:grid-cols-2 lg:grid-cols-4">
+      <section className="mb-6 grid grid-cols-1 gap-3 sm:mb-8 sm:gap-3 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Temperature"
           icon="thermometer"
-          accent="text-[#005f98]"
+          accent="text-red-500"
           value={
             <>
-              <span className="text-4xl font-extrabold text-[#2c2f31]">
+              <span className="text-3xl font-semibold text-slate-900">
                 {metrics.temperature}
               </span>
-              <span className="rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                 {metrics.temperatureStatus}
               </span>
             </>
@@ -278,7 +279,7 @@ export default function Home() {
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#005f98"
+                  stroke="#ef4444"
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
@@ -291,13 +292,13 @@ export default function Home() {
         <MetricCard
           title="Ph Level"
           icon="science"
-          accent="text-[#b31b25]"
+          accent="text-purple-500"
           value={
             <>
-              <span className="text-4xl font-extrabold text-[#2c2f31]">
+              <span className="text-3xl font-semibold text-slate-900">
                 {metrics.ph}
               </span>
-              <span className="rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                 {metrics.phStatus}
               </span>
             </>
@@ -308,7 +309,7 @@ export default function Home() {
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#b31b25"
+                  stroke="#a855f7"
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
@@ -321,13 +322,13 @@ export default function Home() {
         <MetricCard
           title="Ammonia Gas"
           icon="gas_meter"
-          accent="text-[#f59e0b]"
+          accent="text-amber-500"
           value={
             <>
-              <span className="text-4xl font-extrabold text-[#2c2f31]">
+              <span className="text-3xl font-semibold text-slate-900">
                 {metrics.ammoniaGas}
               </span>
-              <span className="rounded bg-[#f59e0b]/20 px-2 py-0.5 text-xs font-medium text-[#f59e0b]">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                 {metrics.ammoniaStatus}
               </span>
             </>
@@ -348,49 +349,45 @@ export default function Home() {
           }
         />
 
-        <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
-          <div className="mb-4 flex items-start justify-between">
-            <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
-              Fish freshness (Fish condition)
+        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Fish Freshness
             </span>
-            <span className="material-symbols-outlined text-[#29394e]">
-              inventory_2
-            </span>
+            <span className="material-symbols-outlined text-slate-400">inventory_2</span>
           </div>
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-4xl font-extrabold text-[#2c2f31]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-3xl font-semibold text-slate-900">
               {metrics.freshness.toFixed(1)}%
             </span>
-            <span className="text-sm font-bold text-[#005f98]">
+            <span className="text-sm font-medium text-slate-600">
               {metrics.fishCondition}
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[#e5e9eb]">
+          <div className="h-1.5 w-full rounded-full bg-slate-100">
             <div
-              className="h-2 rounded-full bg-[#2aa7ff]"
+              className="h-1.5 rounded-full bg-slate-900"
               style={{ width: `${metrics.freshness}%` }}
             />
           </div>
-          <p className="mt-2 text-[0.65rem] font-medium text-[#595c5e]">
+          <p className="mt-2 text-xs text-slate-500">
             Degradation expected in {metrics.degradationEta}
           </p>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-3 sm:gap-2 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
-          <div className="mb-5 flex items-center justify-between sm:mb-8">
-            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">
-              Graphs: Temperature
-            </h3>
+      <section className="grid grid-cols-1 gap-4 sm:gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-semibold text-slate-900">Temperature</h3>
             <Button
               size="sm"
-              className="h-auto rounded bg-[#005f98] px-3 py-1 text-[0.7rem] font-bold uppercase text-white"
+              className="h-7 rounded-md bg-slate-900 px-2.5 text-xs font-medium text-white"
             >
               Live
             </Button>
           </div>
-          <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
+          <div className="relative h-52 w-full rounded-lg bg-slate-50 p-2">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={temperatureData}
@@ -404,39 +401,38 @@ export default function Home() {
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="5%" stopColor="#005f98" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#005f98" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
-                  stroke="#abadaf"
-                  strokeOpacity={0.2}
+                  stroke="#e2e8f0"
                   strokeDasharray="3 3"
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  tick={{ fill: "#64748b", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  tick={{ fill: "#64748b", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   width={36}
                 />
                 <Tooltip
                   cursor={{
-                    stroke: "#005f98",
+                    stroke: "#ef4444",
                     strokeOpacity: 0.35,
                     strokeWidth: 1,
                   }}
                   contentStyle={{
-                    borderRadius: 8,
-                    borderColor: "#d9dde0",
+                    borderRadius: 6,
+                    borderColor: "#e2e8f0",
                     fontSize: 12,
                   }}
-                  labelStyle={{ fontWeight: 700 }}
+                  labelStyle={{ fontWeight: 600 }}
                   formatter={(value) => [
                     `${Number(value).toFixed(2)}°C`,
                     "Temperature",
@@ -445,13 +441,13 @@ export default function Home() {
                 <Area
                   type="monotone"
                   dataKey="value"
-                  stroke="#005f98"
-                  strokeWidth={3}
+                  stroke="#ef4444"
+                  strokeWidth={2}
                   fill="url(#temperatureFill)"
-                  dot={{ r: 3, strokeWidth: 0, fill: "#005f98" }}
+                  dot={{ r: 2, strokeWidth: 0, fill: "#ef4444" }}
                   activeDot={{
-                    r: 5,
-                    fill: "#005f98",
+                    r: 4,
+                    fill: "#ef4444",
                     stroke: "#fff",
                     strokeWidth: 2,
                   }}
@@ -461,61 +457,60 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
-          <div className="mb-5 flex items-center justify-between sm:mb-8">
-            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">Graphs: Ph Level</h3>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-semibold text-slate-900">pH Level</h3>
             <Button
               variant="outline"
               size="sm"
-              className="h-auto rounded bg-[#f5f7f9] px-3 py-1 text-[0.7rem] font-bold uppercase"
+              className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium"
             >
-              Real-time
+              Realtime
             </Button>
           </div>
-          <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
+          <div className="relative h-52 w-full rounded-lg bg-slate-50 p-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={phData}
                 margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
               >
                 <CartesianGrid
-                  stroke="#abadaf"
-                  strokeOpacity={0.2}
+                  stroke="#e2e8f0"
                   strokeDasharray="3 3"
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  tick={{ fill: "#64748b", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  tick={{ fill: "#64748b", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   width={34}
                 />
                 <Tooltip
                   cursor={{
-                    stroke: "#2aa7ff",
+                    stroke: "#a855f7",
                     strokeOpacity: 0.35,
                     strokeWidth: 1,
                   }}
                   contentStyle={{
-                    borderRadius: 8,
-                    borderColor: "#d9dde0",
+                    borderRadius: 6,
+                    borderColor: "#e2e8f0",
                     fontSize: 12,
                   }}
-                  labelStyle={{ fontWeight: 700 }}
-                  formatter={(value) => [Number(value).toFixed(2), "Ph"]}
+                  labelStyle={{ fontWeight: 600 }}
+                  formatter={(value) => [Number(value).toFixed(2), "pH"]}
                 />
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#2aa7ff"
-                  strokeWidth={3}
-                  dot={{ r: 3, strokeWidth: 0, fill: "#2aa7ff" }}
-                  activeDot={{ r: 5, fill: "#2aa7ff", stroke: "#fff", strokeWidth: 2 }}
+                  stroke="#a855f7"
+                  strokeWidth={2}
+                  dot={{ r: 2, strokeWidth: 0, fill: "#a855f7" }}
+                  activeDot={{ r: 4, fill: "#a855f7", stroke: "#fff", strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -523,13 +518,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-2 rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6">
+      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-4 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">GPS + location</h3>
+            <h3 className="text-base font-semibold text-slate-900">GPS Location</h3>
             {address && (
-              <p className="mt-1 text-xs text-[#595c5e] max-w-md">
-                <span className="font-bold">Address:</span> {address}
+              <p className="mt-1 text-sm text-slate-500 max-w-md">
+                <span className="font-medium">Address:</span> {address}
               </p>
             )}
           </div>
@@ -538,16 +533,16 @@ export default function Home() {
               href={`https://www.google.com/maps?q=${mapState.latitude},${mapState.longitude}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-bold text-[#005f98] hover:underline"
+              className="text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline"
             >
               Open in Google Maps
             </a>
-            <span className="rounded-full bg-[#005f98]/10 px-3 py-1 text-[0.6rem] font-bold tracking-widest uppercase text-[#005f98] sm:text-[0.65rem]">
+            <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
               {mapState.latitude.toFixed(4)}, {mapState.longitude.toFixed(4)}
             </span>
           </div>
         </div>
-        <div className="h-64 overflow-hidden rounded-xl border border-[#abadaf]/15 sm:h-80">
+        <div className="h-64 overflow-hidden rounded-lg border border-slate-200 sm:h-72">
           <LocationMap
             latitude={mapState.latitude}
             longitude={mapState.longitude}
@@ -574,15 +569,15 @@ function MetricCard({
   chart: ReactNode;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-4 transition-shadow hover:shadow-lg sm:p-6">
-      <div className="mb-4 flex items-start justify-between">
-        <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
           {title}
         </span>
-        <span className={`material-symbols-outlined ${accent}`}>{icon}</span>
+        <span className={`material-symbols-outlined ${accent} text-xl`}>{icon}</span>
       </div>
-      <div className="flex flex-wrap items-baseline gap-1">{value}</div>
-      <div className="mt-8 h-12 w-full">{chart}</div>
+      <div className="mb-2 flex items-baseline gap-2">{value}</div>
+      <div className="h-10 w-full">{chart}</div>
     </div>
   );
 }
