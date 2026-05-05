@@ -1,4 +1,4 @@
-import type { Route } from "./+types/home";
+import { type MetaFunction } from "react-router";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Area,
@@ -25,7 +25,7 @@ type HistoryResponse = {
   items: TelemetryPoint[];
 };
 
-export function meta({}: Route.MetaArgs) {
+export const meta: MetaFunction = () => {
   return [
     { title: "BioChest Dashboard" },
     { name: "description", content: "BioChest monitoring dashboard" },

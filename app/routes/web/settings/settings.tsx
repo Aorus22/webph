@@ -1,10 +1,10 @@
 import { DashboardLayout } from "~/components/dashboard-layout";
-import { SettingsUsersTab } from "~/components/settings-users-tab";
-import { SettingsThresholdsTab } from "~/components/settings-thresholds-tab";
-import { SettingsGeneralTab } from "~/components/settings-general-tab";
-import { SettingsGPSTab } from "~/components/settings-gps-tab";
-import { SettingsNotificationsTab } from "~/components/settings-notifications-tab";
-import { SettingsDevicesTab } from "~/components/settings-devices-tab";
+import { SettingsUsersTab } from "~/routes/web/settings/settings-users-tab";
+import { SettingsThresholdsTab } from "~/routes/web/settings/settings-thresholds-tab";
+import { SettingsGeneralTab } from "~/routes/web/settings/settings-general-tab";
+import { SettingsGPSTab } from "~/routes/web/settings/settings-gps-tab";
+import { SettingsNotificationsTab } from "~/routes/web/settings/settings-notifications-tab";
+import { SettingsDevicesTab } from "~/routes/web/settings/settings-devices-tab";
 import type { LoaderFunctionArgs } from "react-router";
 import { requireAuth } from "~/lib/server/auth-guard";
 import { useLoaderData, useSearchParams } from "react-router";

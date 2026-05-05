@@ -1,6 +1,6 @@
 import { Thermometer, Droplets, Wind, MapPin, Box } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Route } from "./+types/boxes";
+import { type LoaderFunctionArgs } from "react-router";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import {
   isMockMode,
@@ -62,7 +62,7 @@ function BoxAddress({ lat, lng, index }: { lat: number; lng: number; index: numb
   );
 }
 
-export default function BoxesPage({ loaderData }: Route.ComponentProps) {
+export default function BoxesPage({ loaderData }: { loaderData: { items: TelemetryPoint[] } }) {
   const { items } = loaderData;
 
   return (
