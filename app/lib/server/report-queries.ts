@@ -1,6 +1,17 @@
 import { getPrisma } from "./prisma";
 
-export async function getReportData(startDate: Date, endDate: Date) {
+export interface ReportDataItem {
+  sensorId: string;
+  avgPh: number;
+  avgTemp: number;
+  avgGas: number;
+  alertCount: number;
+  latestStatus: string;
+  latestLat: number;
+  latestLng: number;
+}
+
+export async function getReportData(startDate: Date, endDate: Date): Promise<ReportDataItem[]> {
   const prisma = getPrisma();
 
   // 1. Group by sensorId for averages
