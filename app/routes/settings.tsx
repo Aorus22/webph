@@ -1,6 +1,8 @@
 import { DashboardLayout } from "~/components/dashboard-layout";
 import { SettingsUsersTab } from "~/components/settings-users-tab";
 import { SettingsThresholdsTab } from "~/components/settings-thresholds-tab";
+import { SettingsGeneralTab } from "~/components/settings-general-tab";
+import { SettingsGPSTab } from "~/components/settings-gps-tab";
 import { useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { requireAuth } from "~/lib/server/auth-guard";
@@ -56,6 +58,10 @@ export default function SettingsPage() {
             <SettingsUsersTab isAdmin={user.role === "admin"} />
           ) : activeTab === "stab-thresholds" ? (
             <SettingsThresholdsTab isAdmin={user.role === "admin"} />
+          ) : activeTab === "stab-general" ? (
+            <SettingsGeneralTab isAdmin={user.role === "admin"} />
+          ) : activeTab === "stab-gps" ? (
+            <SettingsGPSTab isAdmin={user.role === "admin"} />
           ) : (
             <div className="rounded-2xl border border-[#abadaf]/15 bg-white p-8">
               <h2 className="text-xl font-bold text-[#005f98]">
