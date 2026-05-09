@@ -91,21 +91,26 @@ model SystemSetting {
   quietHoursFrom   String  @default("22:00")
   quietHoursTo     String  @default("06:00")
 
+  // Simulation
+  simulationActive Boolean @default(false) @map("simulation_active")
+
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
 }
 
 model Device {
-  id           String   @id // Sensor ID (e.g., "1042")
-  name         String
-  location     String   @default("Unknown")
-  refLat       Float    @default(0.0)
-  refLng       Float    @default(0.0)
-  firmware     String   @default("1.0.0")
-  lastPing     DateTime? @map("last_ping")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id                  String   @id // Sensor ID (e.g., "1042")
+  name                String
+  location            String   @default("Unknown")
+  refLat              Float    @default(0.0)
+  refLng              Float    @default(0.0)
+  firmware            String   @default("1.0.0")
+  lastPing            DateTime? @map("last_ping")
+  isSimulationMachine Boolean  @default(false) @map("is_simulation_machine")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("devices")
 }

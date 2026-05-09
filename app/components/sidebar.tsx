@@ -75,6 +75,7 @@ export function SidebarSheet() {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [unreadAlertCount, setUnreadAlertCount] = useState(0);
+  const [profileOpen, setProfileOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -163,14 +164,40 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="px-[24px] py-[20px] border-t border-[#E5E9EF] flex items-center gap-[12px]">
-        <div className="w-10 h-10 rounded-full bg-[#667eea] flex items-center justify-center text-sm font-bold text-white">
-          AU
-        </div>
-        <div>
-          <p className="text-sm font-bold text-[#1A1D23]">Admin User</p>
-          <p className="text-xs-sm font-medium text-[#6B7280]">Warehouse A</p>
-        </div>
+      <div className="relative px-[24px] py-[20px] border-t border-[#E5E9EF]">
+        <button
+          onClick={() => setProfileOpen(!profileOpen)}
+          className="flex w-full items-center gap-[12px] text-left"
+        >
+          <div className="w-10 h-10 rounded-full bg-[#667eea] flex items-center justify-center text-sm font-bold text-white shrink-0">
+            AU
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-[#1A1D23]">Admin User</p>
+            <p className="text-xs-sm font-medium text-[#6B7280]">Warehouse A</p>
+          </div>
+          <span className="material-symbols-outlined text-[#6B7280] !text-lg">
+            {profileOpen ? "expand_less" : "expand_more"}
+          </span>
+        </button>
+
+        {profileOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+            <div className="absolute bottom-full left-[24px] right-[24px] mb-1 bg-white border border-[#E5E9EF] rounded-lg shadow-lg overflow-hidden z-50">
+              <button
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  window.location.href = "/login";
+                }}
+                className="flex w-full items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#EF4444] hover:bg-[#FEF2F2] transition-colors"
+              >
+                <span className="material-symbols-outlined !text-lg">logout</span>
+                Logout
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </>
   );

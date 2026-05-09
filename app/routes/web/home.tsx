@@ -22,6 +22,7 @@ type HistoryResponse = {
   mock: boolean;
   sensorId: string;
   availableSensors: string[];
+  isActive: boolean;
   items: TelemetryPoint[];
 };
 
@@ -49,12 +50,8 @@ export default function Home() {
   const pushToast = useTelemetryStore((state) => state.pushToast);
 
   const [loadingHistory, setLoadingHistory] = useState(true);
-  const [apiMode, setApiMode] = useState<"MOCK" | "REAL">("REAL");
-  const [availableSensors, setAvailableSensors] = useState<string[]>([
-    "1042",
-    "2043",
-    "9001",
-  ]);
+  const [deviceActive, setDeviceActive] = useState(true);
+  const [availableSensors, setAvailableSensors] = useState<string[]>([]);
 
   const [address, setAddress] = useState<string>("");
 
@@ -88,6 +85,23 @@ export default function Home() {
   }, [latest?.lat, latest?.lng]);
 
   useEffect(() => {
+    fetch("/api/devices")
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        const ids: string[] = (data.devices || []).map((d: any) => d.id);
+        if (ids.length > 0) {
+          setAvailableSensors(ids);
+          if (!selectedSensorId) {
+            setSelectedSensorId(ids[0]);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!selectedSensorId) return;
     let cancelled = false;
     setLoadingHistory(true);
 
@@ -103,7 +117,7 @@ export default function Home() {
           return;
         }
 
-        setApiMode(json.mock ? "MOCK" : "REAL");
+        setDeviceActive(json.isActive);
         setHistory(selectedSensorId, json.items);
 
         if (json.availableSensors.length > 0) {
@@ -127,7 +141,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [pushToast, selectedSensorId, setHistory]);
+  }, [pushToast, selectedSensorId, setHistory, setSelectedSensorId]);
 
   useEffect(() => {
     const source = new EventSource("/api/stream");
@@ -223,12 +237,9 @@ export default function Home() {
             <h1 className="text-3xl font-extrabold tracking-tight text-[#005f98] sm:text-5xl">
               BioChest #{selectedSensorId}
             </h1>
-            <span className="flex items-center gap-1 rounded-full bg-[#2aa7ff]/20 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest text-[#00253f]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2aa7ff]" />
-              {loadingHistory ? "Loading" : "Online"}
-            </span>
-            <span className="rounded-full bg-[#005f98]/10 px-2 py-0.5 text-[0.65rem] font-bold tracking-widest uppercase text-[#005f98]">
-              API {apiMode}
+            <span className={"flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest " + (deviceActive ? "bg-[#2aa7ff]/20 text-[#00253f]" : "bg-[#E5E9EF] text-[#9E9E9E]")}>
+              <span className={"h-1.5 w-1.5 animate-pulse rounded-full " + (deviceActive ? "bg-[#2aa7ff]" : "bg-[#9E9E9E]")} />
+              {loadingHistory ? "Loading" : deviceActive ? "Online" : "OFF"}
             </span>
           </div>
           <p className="flex items-center gap-2 text-sm font-medium text-[#595c5e] sm:text-base">
@@ -263,14 +274,14 @@ export default function Home() {
           icon="thermometer"
           accent="text-[#005f98]"
           value={
-            <>
+            <div className="flex flex-col">
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.temperature}
               </span>
-              <span className="rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
+              <span className="mt-1 self-start rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
                 {metrics.temperatureStatus}
               </span>
-            </>
+            </div>
           }
           chart={
             <ResponsiveContainer width="100%" height="100%">
@@ -287,20 +298,20 @@ export default function Home() {
             </ResponsiveContainer>
           }
         />
-
+        
         <MetricCard
           title="Ph Level"
           icon="science"
           accent="text-[#b31b25]"
           value={
-            <>
+            <div className="flex flex-col">
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ph}
               </span>
-              <span className="rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
+              <span className="mt-1 self-start rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
                 {metrics.phStatus}
               </span>
-            </>
+            </div>
           }
           chart={
             <ResponsiveContainer width="100%" height="100%">
@@ -317,20 +328,20 @@ export default function Home() {
             </ResponsiveContainer>
           }
         />
-
+        
         <MetricCard
           title="Ammonia Gas"
           icon="gas_meter"
           accent="text-[#f59e0b]"
           value={
-            <>
+            <div className="flex flex-col">
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ammoniaGas}
               </span>
-              <span className="rounded bg-[#f59e0b]/20 px-2 py-0.5 text-xs font-medium text-[#f59e0b]">
+              <span className="mt-1 self-start rounded bg-[#f59e0b]/20 px-2 py-0.5 text-xs font-medium text-[#f59e0b]">
                 {metrics.ammoniaStatus}
               </span>
-            </>
+            </div>
           }
           chart={
             <ResponsiveContainer width="100%" height="100%">
@@ -383,12 +394,7 @@ export default function Home() {
             <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">
               Graphs: Temperature
             </h3>
-            <Button
-              size="sm"
-              className="h-auto rounded bg-[#005f98] px-3 py-1 text-[0.7rem] font-bold uppercase text-white"
-            >
-              Live
-            </Button>
+
           </div>
           <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -464,13 +470,7 @@ export default function Home() {
         <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center justify-between sm:mb-8">
             <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">Graphs: Ph Level</h3>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-auto rounded bg-[#f5f7f9] px-3 py-1 text-[0.7rem] font-bold uppercase"
-            >
-              Real-time
-            </Button>
+
           </div>
           <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -581,7 +581,7 @@ function MetricCard({
         </span>
         <span className={`material-symbols-outlined ${accent}`}>{icon}</span>
       </div>
-      <div className="flex flex-wrap items-baseline gap-1">{value}</div>
+      <div>{value}</div>
       <div className="mt-8 h-12 w-full">{chart}</div>
     </div>
   );

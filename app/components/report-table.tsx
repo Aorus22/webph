@@ -48,9 +48,7 @@ export function ReportTable({ data, loading }: ReportTableProps) {
             {data.map((item) => (
               <tr key={item.sensorId} className="hover:bg-[#f5f7f9]/30 transition-colors">
                 <td className="px-4 py-3 font-semibold text-[#005f98]">#{item.sensorId}</td>
-                <td className="px-4 py-3 text-[#595c5e]">
-                  {getLocation(item.sensorId)}
-                </td>
+                <td className="px-4 py-3 text-[#595c5e]">{item.deviceLocation}</td>
                 <td className="px-4 py-3 text-[#595c5e]">98.5%</td>
                 <td className="px-4 py-3 text-center">
                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs-sm font-bold ${item.alertCount > 0 ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
@@ -70,12 +68,6 @@ export function ReportTable({ data, loading }: ReportTableProps) {
       </div>
     </div>
   );
-}
-
-function getLocation(sensorId: string) {
-  if (sensorId === "1042" || sensorId === "2043") return "Warehouse A";
-  if (sensorId === "9001") return "Warehouse B";
-  return "Unknown";
 }
 
 function StatusBadge({ status }: { status: string }) {

@@ -37,18 +37,18 @@ export async function processTelemetryAlerts(telemetry: TelemetryPoint) {
   const thresholds = await prisma.threshold.findMany();
   const alerts = [];
 
-  const metricsToCheck = [
-    { key: "ph" as const, name: "pH" },
-    { key: "temp" as const, name: "Temperature" },
-    { key: "gas" as const, name: "Gas/Ammonia" },
+  const metricsToCheck: { metric: string; field: "ph" | "temp" | "gas"; name: string }[] = [
+    { metric: "ph", field: "ph", name: "pH" },
+    { metric: "suhu", field: "temp", name: "Temperature" },
+    { metric: "amonia", field: "gas", name: "Gas/Ammonia" },
   ];
 
-  for (const { key, name } of metricsToCheck) {
-    const value = telemetry[key];
+  for (const { metric, field, name } of metricsToCheck) {
+    const value = telemetry[field];
     if (value === undefined || value === null) continue;
 
     // Find threshold for this metric
-    const threshold = thresholds.find((t) => t.metric === key);
+    const threshold = thresholds.find((t) => t.metric === metric);
     if (!threshold) continue;
 
     let severity: "CRITICAL" | "WARNING" | null = null;
@@ -75,7 +75,7 @@ export async function processTelemetryAlerts(telemetry: TelemetryPoint) {
       const alert = await prisma.alert.create({
         data: {
           sensorId: telemetry.sensorId,
-          metric: key,
+          metric: metric,
           value: value,
           threshold: limitLabel,
           severity: severity,

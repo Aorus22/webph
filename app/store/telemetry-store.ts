@@ -22,7 +22,7 @@ const MAX_TOASTS = 2;
 
 export const useTelemetryStore = create<TelemetryStore>((set) => ({
   historyBySensor: {},
-  selectedSensorId: "1042",
+  selectedSensorId: "",
   toasts: [],
   setSelectedSensorId: (sensorId) => set({ selectedSensorId: sensorId }),
   setHistory: (sensorId, items) =>

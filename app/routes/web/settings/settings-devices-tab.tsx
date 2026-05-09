@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTelemetryStore } from "~/store/telemetry-store";
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 
 interface Device {
   id: string;
@@ -8,6 +9,8 @@ interface Device {
   location: string;
   firmware: string;
   lastPing: string | null;
+  isSimulationMachine: boolean;
+  isActive: boolean;
 }
 
 interface DevicesTabProps {
@@ -18,6 +21,16 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
   const pushToast = useTelemetryStore((state) => state.pushToast);
   const [loading, setLoading] = useState(true);
   const [devices, setDevices] = useState<Device[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    id: "",
+    name: "",
+    location: "",
+    type: "real",
+    lat: "-7.5666",
+    lng: "110.8167",
+  });
 
   useEffect(() => {
     const fetchDevices = async () => {
@@ -36,20 +49,73 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
     fetchDevices();
   }, []);
 
-  const handleReboot = (deviceId: string) => {
-    pushToast(`Perintah reboot dikirim ke unit ${deviceId}`);
-    // Mock success after delay
-    setTimeout(() => {
-      pushToast(`Unit ${deviceId} berhasil direstart`);
-    }, 2000);
+  const handleCopyUrl = (deviceId: string) => {
+    const url = window.location.origin + "/api/ingest/" + deviceId;
+    navigator.clipboard.writeText(url).then(() => {
+      pushToast("URL endpoint " + deviceId + " disalin");
+    }).catch(() => {
+      pushToast("Gagal menyalin URL");
+    });
   };
 
-  const handleCheckUpdate = (deviceId: string) => {
-    pushToast(`Memeriksa pembaruan untuk unit ${deviceId}...`);
-    // Mock result
-    setTimeout(() => {
-      pushToast(`Unit ${deviceId} sudah menggunakan versi terbaru (v1.0.0)`);
-    }, 1500);
+  const handleToggleActive = async (deviceId: string, current: boolean) => {
+    try {
+      const res = await fetch("/api/devices", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: deviceId, isActive: !current }),
+      });
+      if (res.ok) {
+        setDevices((prev) =>
+          prev.map((d) =>
+            d.id === deviceId ? { ...d, isActive: !current } : d
+          )
+        );
+        pushToast("Unit " + deviceId + " " + (!current ? "ON" : "OFF"));
+      } else {
+        pushToast("Gagal mengubah status");
+      }
+    } catch (err) {
+      console.error(err);
+      pushToast("Terjadi kesalahan sistem");
+    }
+  };
+
+  const handleAddDevice = async () => {
+    if (!form.id || !form.name) {
+      pushToast("ID dan Nama perangkat wajib diisi");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: form.id,
+          name: form.name,
+          location: form.location || "Unknown",
+          isSimulationMachine: form.type === "simulasi",
+          refLat: parseFloat(form.lat) || 0,
+          refLng: parseFloat(form.lng) || 0,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDevices((prev) => [...prev, data.device]);
+        setShowForm(false);
+        setForm({ id: "", name: "", location: "", type: "real", lat: "-7.5666", lng: "110.8167" });
+        pushToast("Perangkat " + form.name + " berhasil ditambahkan");
+      } else {
+        const data = await res.json();
+        pushToast(data.error || "Gagal tambah perangkat");
+      }
+    } catch (err) {
+      console.error(err);
+      pushToast("Terjadi kesalahan sistem");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) {
@@ -63,25 +129,158 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="bg-white border border-[#E5E9EF] rounded-xl overflow-hidden shadow-sm">
-        <div className="px-[18px] py-[14px] border-b border-[#E5E9EF]">
-          <h3 className="text-xs-sm font-medium text-[#1A1D23]">Unit terdaftar</h3>
-          <p className="text-xs-sm text-[#6B7280] mt-0.5">Kelola hardware BioChest</p>
+        <div className="px-[18px] py-[14px] border-b border-[#E5E9EF] flex items-center justify-between">
+          <div>
+            <h3 className="text-xs-sm font-medium text-[#1A1D23]">Unit terdaftar</h3>
+            <p className="text-xs-sm text-[#6B7280] mt-0.5">Kelola hardware BioChest</p>
+          </div>
+          {isAdmin && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="bg-[#2196F3] text-white text-xs font-medium px-3 py-1.5 rounded-md hover:bg-[#1976D2]"
+            >
+              + Tambah
+            </button>
+          )}
         </div>
+
+        {showForm && (
+          <div className="px-[18px] py-4 border-b border-[#E5E9EF] bg-[#F8FAFC]">
+            <div className="grid grid-cols-3 gap-3 mb-3">
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">ID Sensor</label>
+                <input
+                  value={form.id}
+                  onChange={(e) => setForm({ ...form, id: e.target.value })}
+                  placeholder="cth: 1042"
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full outline-none focus:border-[#2196F3]"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Nama</label>
+                <input
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="cth: BioBox #1042"
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full outline-none focus:border-[#2196F3]"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Lokasi</label>
+                <input
+                  value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                  placeholder="cth: Warehouse A"
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full outline-none focus:border-[#2196F3]"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Tipe</label>
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value })}
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full cursor-pointer outline-none focus:border-[#2196F3]"
+                >
+                  <option value="real">Real</option>
+                  <option value="simulasi">Simulasi</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Latitude</label>
+                <input
+                  value={form.lat}
+                  onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                  placeholder="-7.5666"
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full outline-none focus:border-[#2196F3]"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Longitude</label>
+                <input
+                  value={form.lng}
+                  onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                  placeholder="110.8167"
+                  className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full outline-none focus:border-[#2196F3]"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowForm(false)}
+                className="bg-white border border-[#E5E9EF] rounded-md px-3 py-1.5 text-xs text-[#1A1D23] hover:bg-[#F8FAFC]"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleAddDevice}
+                disabled={saving}
+                className="bg-[#2196F3] text-white text-xs font-medium px-4 py-1.5 rounded-md hover:bg-[#1976D2] disabled:opacity-50"
+              >
+                {saving ? "Menyimpan..." : "Simpan"}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col">
           {devices.map((device) => (
-            <div key={device.id} className="flex items-center justify-between px-[18px] py-3 border-b border-[#E5E9EF] last:border-b-0">
+            <div key={device.id} className={"flex items-center justify-between px-[18px] py-3 border-b border-[#E5E9EF] last:border-b-0 " + (!device.isActive ? "opacity-40" : "")}>
               <div>
-                <div className="text-xs-sm font-medium text-[#1A1D23]">{device.name}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs-sm font-medium text-[#1A1D23]">{device.name}</span>
+                  <span className={"text-[10px] px-1.5 py-0.5 rounded font-medium " + (device.isSimulationMachine
+                    ? "bg-[#FFF3E0] text-[#E65100]"
+                    : "bg-[#E3F2FD] text-[#1565C0]"
+                  )}>
+                    {device.isSimulationMachine ? "Simulasi" : "Real"}
+                  </span>
+                  {!device.isActive && (
+                    <span className="text-[10px] text-[#9E9E9E] font-medium">OFF</span>
+                  )}
+                </div>
                 <div className="text-xs-sm text-[#6B7280] mt-0.5">
                   {device.location} · Ping terakhir: {device.lastPing ? "2 menit lalu" : "Belum pernah"} · Sensor: Suhu, pH, NH₃, GPS
                 </div>
+                {device.isSimulationMachine ? (
+                  <div className="text-[10px] text-[#6B7280] mt-1">
+                    {device.isActive ? "Data otomatis dari sistem simulasi" : "Perangkat nonaktif"}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 mt-1">
+                    {device.isActive ? (
+                      <>
+                        <code className="text-[10px] bg-[#F5F5F5] px-1.5 py-0.5 rounded text-[#6B7280]">
+                          POST /api/ingest/{device.id}
+                        </code>
+                        <button
+                          onClick={() => handleCopyUrl(device.id)}
+                          className="text-[10px] text-[#2196F3] hover:text-[#1976D2] font-medium"
+                          title="Salin URL endpoint"
+                        >
+                          Copy URL
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-[#9E9E9E]">Endpoint nonaktif</span>
+                    )}
+                  </div>
+                )}
               </div>
-              <button 
-                onClick={() => handleReboot(device.id)}
-                className="bg-white border border-[#E5E9EF] rounded-md px-3 py-1.5 text-xs text-[#1A1D23] hover:bg-[#F8FAFC]"
-              >
-                Reboot
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex flex-col items-center">
+                  <Toggle
+                    checked={device.isActive}
+                    onChange={() => handleToggleActive(device.id, device.isActive)}
+                  />
+                  <span className="text-[9px] text-[#6B7280] mt-0.5">{device.isActive ? "ON" : "OFF"}</span>
+                </div>
+                <button 
+                  onClick={() => {}}
+                  className="bg-white border border-[#E5E9EF] rounded-md px-3 py-1.5 text-xs text-[#1A1D23] hover:bg-[#F8FAFC]"
+                >
+                  Reboot
+                </button>
+              </div>
             </div>
           ))}
           {devices.length === 0 && (
@@ -108,7 +307,7 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
           <div className="flex items-center justify-between px-[18px] py-3">
             <div className="text-xs-sm text-[#1A1D23]">Cek pembaruan</div>
             <button 
-              onClick={() => handleCheckUpdate("all")}
+              onClick={() => {}}
               className="bg-white border border-[#E5E9EF] rounded-md px-3 py-1.5 text-xs text-[#1A1D23] hover:bg-[#F8FAFC]"
             >
               Cek sekarang
@@ -116,6 +315,55 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
           </div>
         </div>
       </div>
+
+      <div className="bg-white border border-[#E5E9EF] rounded-xl overflow-hidden shadow-sm">
+        <div className="px-[18px] py-[14px] border-b border-[#E5E9EF]">
+          <h3 className="text-xs-sm font-medium text-[#1A1D23]">Contoh Payload API</h3>
+          <p className="text-xs-sm text-[#6B7280] mt-0.5">Format JSON yang harus dikirim mesin ke endpoint</p>
+        </div>
+        <div className="px-[18px] py-4">
+          <p className="text-xs text-[#6B7280] mb-2">Method: <span className="font-mono font-bold text-[#1A1D23]">POST</span></p>
+          <p className="text-xs text-[#6B7280] mb-2">URL: <span className="font-mono font-bold text-[#2196F3]">https://domain-anda/api/ingest/{`{id}`}</span></p>
+          <p className="text-xs text-[#6B7280] mb-2">Content-Type: <span className="font-mono font-bold text-[#1A1D23]">application/json</span></p>
+          <pre className="text-[11px] bg-[#F5F7F9] border border-[#E5E9EF] rounded-lg p-3 overflow-x-auto text-[#1A1D23] leading-relaxed">
+{`{
+  "ph": 6.8,
+  "temp": 4.2,
+  "gas": 12.5,
+  "lat": -7.5561,
+  "lng": 110.8317,
+  "freshness": 85.0,
+  "condition": "Good",
+  "status": "Stable"
+}`}</pre>
+          <div className="mt-3 text-[10px] text-[#6B7280] space-y-0.5">
+            <p><span className="font-medium text-[#1A1D23]">ph</span> — Tingkat pH (0-14)</p>
+            <p><span className="font-medium text-[#1A1D23]">temp</span> — Suhu dalam °C</p>
+            <p><span className="font-medium text-[#1A1D23]">gas</span> — Kadar amonia dalam ppm</p>
+            <p><span className="font-medium text-[#1A1D23]">lat, lng</span> — Koordinat GPS</p>
+            <p><span className="font-medium text-[#1A1D23]">freshness</span> — Tingkat kesegaran (0-100)</p>
+            <p><span className="font-medium text-[#1A1D23]">condition</span> — Excellent / Good / Fair / Poor</p>
+            <p><span className="font-medium text-[#1A1D23]">status</span> — Stable / Warning</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange }: { checked: boolean, onChange: () => void }) {
+  return (
+    <div 
+      onClick={onChange}
+      className={cn(
+        "w-9 h-5 rounded-full relative cursor-pointer transition-colors shrink-0",
+        checked ? "bg-[#2196F3]" : "bg-[#E5E9EF]"
+      )}
+    >
+      <div className={cn(
+        "w-4 h-4 bg-white rounded-full absolute top-0.5 transition-all",
+        checked ? "left-[18px]" : "left-0.5"
+      )} />
     </div>
   );
 }

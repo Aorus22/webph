@@ -1,11 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
-import {
-  buildMockHistory,
-  getMockSensorIds,
-  isMockMode,
-} from "~/lib/server/mock-telemetry";
 import { fetchHistoryBySensor } from "~/lib/server/telemetry-db";
 import { requireAuthApi } from "~/lib/server/auth-guard";
+import { findAllDevices } from "~/lib/server/settings-db";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   await requireAuthApi(request);
@@ -18,16 +14,19 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     );
   }
 
-  const items = isMockMode()
-    ? buildMockHistory(sensorId)
-    : await fetchHistoryBySensor(sensorId);
+  const [dbItems, devices] = await Promise.all([
+    fetchHistoryBySensor(sensorId),
+    findAllDevices(),
+  ]);
+
+  const device = devices.find((d) => d.id === sensorId);
 
   return Response.json({
     ok: true,
-    mock: isMockMode(),
+    mock: false,
     sensorId,
-    availableSensors: isMockMode() ? getMockSensorIds() : [sensorId],
-    items,
+    availableSensors: devices.map((d) => d.id),
+    isActive: device?.isActive ?? false,
+    items: dbItems,
   });
 }
-

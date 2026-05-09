@@ -27,16 +27,17 @@ export function buildMockHistory(sensorId: string, size = 30): TelemetryPoint[] 
   return items;
 }
 
-export function nextMockPoint(sensorId: string): TelemetryPoint {
+export function nextMockPoint(sensorId: string, coords?: { lat: number; lng: number }): TelemetryPoint {
   return createMockPoint(sensorId, {
     id: Math.floor(Date.now() / 1000),
     createdAt: new Date().toISOString(),
-  });
+  }, coords);
 }
 
 function createMockPoint(
   sensorId: string,
   seed: { id: number; createdAt: string },
+  coords?: { lat: number; lng: number },
 ): TelemetryPoint {
   const temp = round(randomBetween(2.0, 8.0), 2); // Colder is better for fish
   const ph = round(randomBetween(6.0, 7.5), 2);   // Neutral pH is better
@@ -51,9 +52,8 @@ function createMockPoint(
   const freshnessBase = 100 - (tempPenalty + phPenalty + gasPenalty);
   const freshness = round(Math.max(0, Math.min(100, freshnessBase)), 1);
 
-  // Surakarta Coordinates (~ -7.5666, 110.8167)
-  const lat = round(randomBetween(-7.5800, -7.5500), 6);
-  const lng = round(randomBetween(110.8000, 110.8300), 6);
+  const lat = coords ? coords.lat : round(randomBetween(-7.5800, -7.5500), 6);
+  const lng = coords ? coords.lng : round(randomBetween(110.8000, 110.8300), 6);
 
   const condition = freshness > 80 ? "Excellent" : freshness > 60 ? "Good" : freshness > 40 ? "Fair" : "Poor";
   const status = freshness < 50 || gas > 50 || temp > 10 ? "Warning" : "Stable";

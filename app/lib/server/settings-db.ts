@@ -5,20 +5,18 @@ export async function getSettings() {
   const settings = await prisma.systemSetting.findUnique({
     where: { id: "singleton" },
   });
-  
+
   if (!settings) {
-    // Fallback if seed didn't run or entry was deleted
     return prisma.systemSetting.create({
       data: { id: "singleton" },
     });
   }
-  
+
   return settings;
 }
 
 export async function updateSettings(data: any) {
   const prisma = getPrisma();
-  // Filter out id and updatedAt if they somehow leaked in
   const { id, updatedAt, ...rest } = data;
   return prisma.systemSetting.update({
     where: { id: "singleton" },
@@ -39,5 +37,26 @@ export async function updateDevice(id: string, data: any) {
   return prisma.device.update({
     where: { id },
     data: rest,
+  });
+}
+
+export async function createDevice(data: {
+  id: string;
+  name: string;
+  location?: string;
+  isSimulationMachine?: boolean;
+  refLat?: number;
+  refLng?: number;
+}) {
+  const prisma = getPrisma();
+  return prisma.device.create({
+    data: {
+      id: data.id,
+      name: data.name,
+      location: data.location ?? "Unknown",
+      isSimulationMachine: data.isSimulationMachine ?? false,
+      refLat: data.refLat ?? 0,
+      refLng: data.refLng ?? 0,
+    },
   });
 }

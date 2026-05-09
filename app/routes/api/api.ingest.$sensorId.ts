@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { parseTelemetryPayload } from "~/lib/telemetry";
 import { insertTelemetryIfChanged } from "~/lib/server/telemetry-db";
-import { isMockMode } from "~/lib/server/mock-telemetry";
+import { getPrisma } from "~/lib/server/prisma";
 import { publishTelemetry } from "~/lib/server/sse-bus";
 import { processTelemetryAlerts } from "~/lib/server/threshold-engine";
 
@@ -32,18 +32,31 @@ export async function action({ request, params }: ActionFunctionArgs) {
     );
   }
 
-  if (isMockMode()) {
+  const prisma = getPrisma();
+  const device = await prisma.device.findUnique({
+    where: { id: sensorId },
+    select: { isSimulationMachine: true, isActive: true },
+  });
+
+  if (!device || !device.isActive) {
     return Response.json({
       ok: true,
       stored: false,
-      reason: "mock-mode-enabled",
+      reason: "device-inactive",
+    });
+  }
+
+  if (device.isSimulationMachine) {
+    return Response.json({
+      ok: true,
+      stored: false,
+      reason: "simulation-machine",
     });
   }
 
   const result = await insertTelemetryIfChanged(sensorId, payload);
   if (result.stored && result.entry) {
     publishTelemetry(result.entry);
-    // Trigger threshold engine
     await processTelemetryAlerts(result.entry);
   }
 
@@ -53,4 +66,3 @@ export async function action({ request, params }: ActionFunctionArgs) {
     entry: result.entry,
   });
 }
-

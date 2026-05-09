@@ -20,9 +20,9 @@ body {
 }
 
 @theme inline {
-  --font-heading: "DM Sans", var(--font-sans);
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
+  --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --font-size-2xs: 0.625rem;
   --font-size-xs-sm: 0.8125rem;
@@ -148,7 +148,7 @@ body {
   h1,
   h2,
   h3 {
-    font-family: "Manrope", var(--font-sans);
+    font-family: var(--font-heading);
   }
 }
 

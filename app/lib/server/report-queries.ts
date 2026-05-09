@@ -9,12 +9,13 @@ export interface ReportDataItem {
   latestStatus: string;
   latestLat: number;
   latestLng: number;
+  deviceLocation: string;
+  deviceName: string;
 }
 
 export async function getReportData(startDate: Date, endDate: Date): Promise<ReportDataItem[]> {
   const prisma = getPrisma();
 
-  // 1. Group by sensorId for averages
   const aggregations = await prisma.telemetryHistory.groupBy({
     by: ['sensorId'],
     _avg: {
@@ -30,7 +31,6 @@ export async function getReportData(startDate: Date, endDate: Date): Promise<Rep
     },
   });
 
-  // 2. Get alert counts per sensor
   const alertCounts = await prisma.alert.groupBy({
     by: ['sensorId'],
     _count: {
@@ -44,10 +44,15 @@ export async function getReportData(startDate: Date, endDate: Date): Promise<Rep
     },
   });
 
-  // 3. Get latest telemetry for each sensor (for status and location)
+  const allDevices = await prisma.device.findMany({
+    select: { id: true, name: true, location: true },
+  });
+  const deviceMap = new Map(allDevices.map((d) => [d.id, d]));
+
   const reportData = await Promise.all(aggregations.map(async (agg) => {
     const sensorId = agg.sensorId;
-    
+    const device = deviceMap.get(sensorId);
+
     const latest = await prisma.telemetryHistory.findFirst({
       where: { sensorId },
       orderBy: { createdAt: 'desc' },
@@ -64,6 +69,8 @@ export async function getReportData(startDate: Date, endDate: Date): Promise<Rep
       latestStatus: latest?.status || 'Unknown',
       latestLat: latest?.lat || 0,
       latestLng: latest?.lng || 0,
+      deviceLocation: device?.location || 'Unknown',
+      deviceName: device?.name || sensorId,
     };
   }));
 

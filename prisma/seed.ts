@@ -60,8 +60,9 @@ async function main() {
         location: d.location,
         refLat: d.refLat,
         refLng: d.refLng,
+        isSimulationMachine: d.id === "9001",
       },
-      create: d,
+      create: { ...d, isSimulationMachine: d.id === "9001" },
     });
   }
 

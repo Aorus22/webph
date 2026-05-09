@@ -61,7 +61,11 @@ export function SettingsThresholdsTab({ isAdmin }: { isAdmin: boolean }) {
   };
 
   if (loading) {
-    return <div className="text-sm text-[#595c5e]">Loading...</div>;
+    return (
+      <div className="rounded-2xl border border-[#abadaf]/15 bg-white p-8">
+        <p className="text-sm text-[#595c5e]">Memuat pengaturan...</p>
+      </div>
+    );
   }
 
   const metricInfo: Record<string, { title: string; desc: string; unit: string; range: [number, number] }> = {

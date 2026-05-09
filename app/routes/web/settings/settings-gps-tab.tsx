@@ -107,8 +107,8 @@ export function SettingsGPSTab({ isAdmin }: GPSTabProps) {
 
   if (loading) {
     return (
-      <div className="bg-white border border-[#E5E9EF] rounded-xl p-8 shadow-sm">
-        <p className="text-sm text-[#6B7280]">Memuat pengaturan GPS...</p>
+      <div className="rounded-2xl border border-[#abadaf]/15 bg-white p-8">
+        <p className="text-sm text-[#595c5e]">Memuat pengaturan...</p>
       </div>
     );
   }
