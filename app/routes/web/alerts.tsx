@@ -174,16 +174,16 @@ export default function AlertsPage() {
                 <div
                   key={alert.id}
                   className={cn(
-                    "bg-white border rounded-xl p-4 flex items-start gap-3.5 transition-all shadow-sm hover:shadow-md",
-                    alert.resolved ? "border-[#E5E9EF]" : getSeverityClass(alert)
+                    "bg-white rounded-xl p-4 flex items-start gap-3.5 transition-all shadow-sm hover:shadow-md",
+                    getSeverityClass(alert)
                   )}
                 >
                   <div className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm",
+                    "w-9 h-9 flex items-center justify-center shrink-0",
                     alert.resolved ? 'bg-[#ECFDF5]' :
-                    alert.severity === 'CRITICAL' ? 'bg-[#FEF2F2] shadow-red-100' : 
-                    alert.severity === 'WARNING' ? 'bg-[#FFFBEB] shadow-amber-100' : 
-                    alert.severity === 'INFO' ? 'bg-[#E3F2FD] shadow-blue-100' : 'bg-[#ECFDF5]'
+                    alert.severity === 'CRITICAL' ? 'bg-[#FEF2F2]' : 
+                    alert.severity === 'WARNING' ? 'bg-[#FFFBEB]' : 
+                    alert.severity === 'INFO' ? 'bg-[#E3F2FD]' : 'bg-[#ECFDF5]'
                   )}>
                     {alert.resolved ? (
                       <svg className="w-4 h-4 text-[#10B981]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>

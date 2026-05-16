@@ -232,21 +232,21 @@ export default function Home() {
     <DashboardLayout>
       <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-6 md:flex-row md:items-center">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="mb-2">
             <h1 className="text-3xl font-extrabold tracking-tight text-[#005f98] sm:text-5xl">
               BioChest #{selectedSensorId}
             </h1>
+          </div>
+          <div className="flex items-center gap-2 text-sm font-medium text-[#595c5e] sm:text-base">
+            <span className="material-symbols-outlined text-sm">
+              developer_board
+            </span>
+            <span>ESP32 Connected via Secure Gateway 4</span>
             <span className={"flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest " + (deviceActive ? "bg-[#2aa7ff]/20 text-[#00253f]" : "bg-[#E5E9EF] text-[#9E9E9E]")}>
               <span className={"h-1.5 w-1.5 animate-pulse rounded-full " + (deviceActive ? "bg-[#2aa7ff]" : "bg-[#9E9E9E]")} />
               {loadingHistory ? "Loading" : deviceActive ? "Online" : "OFF"}
             </span>
           </div>
-          <p className="flex items-center gap-2 text-sm font-medium text-[#595c5e] sm:text-base">
-            <span className="material-symbols-outlined text-sm">
-              developer_board
-            </span>
-            ESP32 Connected via Secure Gateway 4
-          </p>
         </div>
         <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <select
