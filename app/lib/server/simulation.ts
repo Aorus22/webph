@@ -5,6 +5,7 @@ import { publishTelemetry } from "./sse-bus";
 import { processTelemetryAlerts } from "./threshold-engine";
 
 let simulationInterval: NodeJS.Timeout | null = null;
+const lastRunMap = new Map<string, number>();
 
 export async function isSimulationActive(): Promise<boolean> {
   const prisma = getPrisma();
@@ -15,11 +16,11 @@ export async function isSimulationActive(): Promise<boolean> {
   return settings?.simulationActive ?? false;
 }
 
-export async function findSimulationMachines(): Promise<{ id: string; refLat: number; refLng: number }[]> {
+export async function findSimulationMachines(): Promise<{ id: string; refLat: number; refLng: number; simulationInterval: number }[]> {
   const prisma = getPrisma();
   const devices = await prisma.device.findMany({
     where: { isSimulationMachine: true, isActive: true },
-    select: { id: true, refLat: true, refLng: true },
+    select: { id: true, refLat: true, refLng: true, simulationInterval: true },
   });
   return devices;
 }
@@ -31,7 +32,14 @@ export async function runSimulationTick(): Promise<void> {
   const devices = await findSimulationMachines();
   if (devices.length === 0) return;
 
+  const now = Date.now();
+
   for (const device of devices) {
+    const intervalMs = (device.simulationInterval || 3600) * 1000;
+    const lastRun = lastRunMap.get(device.id) || 0;
+
+    if (now - lastRun < intervalMs) continue;
+
     const point = nextMockPoint(device.id, { lat: device.refLat, lng: device.refLng });
     const payload = {
       ph: point.ph,
@@ -49,12 +57,14 @@ export async function runSimulationTick(): Promise<void> {
       publishTelemetry(result.entry);
       await processTelemetryAlerts(result.entry);
     }
+
+    lastRunMap.set(device.id, now);
   }
 }
 
 export function ensureSimulationRunner(): void {
   if (simulationInterval) return;
-  simulationInterval = setInterval(runSimulationTick, 5000);
+  simulationInterval = setInterval(runSimulationTick, 3000);
 }
 
 export function stopSimulationRunner(): void {

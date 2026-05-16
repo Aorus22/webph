@@ -61,8 +61,9 @@ async function main() {
         refLat: d.refLat,
         refLng: d.refLng,
         isSimulationMachine: d.id === "9001",
+        simulationInterval: d.id === "9001" ? 3600 : undefined,
       },
-      create: { ...d, isSimulationMachine: d.id === "9001" },
+      create: { ...d, isSimulationMachine: d.id === "9001", simulationInterval: d.id === "9001" ? 3600 : 3600 },
     });
   }
 

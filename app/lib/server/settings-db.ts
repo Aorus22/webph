@@ -45,6 +45,7 @@ export async function createDevice(data: {
   name: string;
   location?: string;
   isSimulationMachine?: boolean;
+  simulationInterval?: number;
   refLat?: number;
   refLng?: number;
 }) {
@@ -55,6 +56,7 @@ export async function createDevice(data: {
       name: data.name,
       location: data.location ?? "Unknown",
       isSimulationMachine: data.isSimulationMachine ?? false,
+      simulationInterval: data.simulationInterval ?? 3600,
       refLat: data.refLat ?? 0,
       refLng: data.refLng ?? 0,
     },

@@ -14,13 +14,13 @@ export async function action({ request }: ActionFunctionArgs) {
   if (request.method === "POST") {
     try {
       const body = await request.json();
-      const { id, name, location, isSimulationMachine, refLat, refLng } = body;
+      const { id, name, location, isSimulationMachine, simulationInterval, refLat, refLng } = body;
 
       if (!id || !name) {
         return Response.json({ ok: false, error: "ID dan Nama perangkat wajib diisi" }, { status: 400 });
       }
 
-      const device = await createDevice({ id, name, location, isSimulationMachine, refLat, refLng });
+      const device = await createDevice({ id, name, location, isSimulationMachine, simulationInterval, refLat, refLng });
       return Response.json({ ok: true, device }, { status: 201 });
     } catch (error: any) {
       console.error("Failed to create device:", error);

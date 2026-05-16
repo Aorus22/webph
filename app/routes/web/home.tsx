@@ -80,7 +80,7 @@ export default function Home() {
       }
     };
 
-    const timer = setTimeout(fetchAddress, 1000); // Debounce to respect Nominatim rate limit
+    const timer = setTimeout(fetchAddress, 1000);
     return () => clearTimeout(timer);
   }, [latest?.lat, latest?.lng]);
 
@@ -152,22 +152,12 @@ export default function Home() {
       try {
         const point = JSON.parse(message.data) as TelemetryPoint;
         appendPoint(point);
-        pushToast(`Data baru untuk sensor ${point.sensorId}`);
       } catch {
         pushToast("Gagal parsing data SSE");
       }
     };
 
     source.addEventListener("telemetry", onTelemetry);
-    source.addEventListener("connected", (event) => {
-      const message = event as MessageEvent<string>;
-      try {
-        const data = JSON.parse(message.data) as { mock: boolean };
-        setApiMode(data.mock ? "MOCK" : "REAL");
-      } catch {
-        // ignore
-      }
-    });
     source.onerror = () => {
       pushToast("Koneksi realtime terputus, sedang retry...");
     };
@@ -180,7 +170,7 @@ export default function Home() {
 
   const temperatureData = useMemo(
     () =>
-      history.slice(-24).map((item) => ({
+      history.slice(-100).map((item) => ({
         label: toLabel(item.createdAt),
         value: item.temp,
       })),
@@ -189,7 +179,7 @@ export default function Home() {
 
   const phData = useMemo(
     () =>
-      history.slice(-24).map((item) => ({
+      history.slice(-100).map((item) => ({
         label: toLabel(item.createdAt),
         value: item.ph,
       })),
@@ -198,12 +188,21 @@ export default function Home() {
 
   const ammoniaData = useMemo(
     () =>
-      history.slice(-24).map((item) => ({
+      history.slice(-100).map((item) => ({
         label: toLabel(item.createdAt),
         value: item.gas,
       })),
     [history],
   );
+
+  const allSensorsLatest = useMemo(() => {
+    return Object.entries(historyBySensor)
+      .map(([sensorId, points]) => {
+        const last = points[points.length - 1];
+        return { sensorId, latest: last };
+      })
+      .filter((item) => item.latest);
+  }, [historyBySensor]);
 
   const mapState = {
     latitude: latest?.lat ?? -7.5666,
@@ -214,11 +213,11 @@ export default function Home() {
 
   const metrics = {
     temperature: latest ? `${latest.temp.toFixed(2)}°C` : "-",
-    temperatureStatus: latest?.status ?? "-",
+    temperatureStatus: latest ? getMetricStatus("temp", latest.temp) : { label: "-", color: "gray" },
     ph: latest ? latest.ph.toFixed(2) : "-",
-    phStatus: latest?.status ?? "-",
+    phStatus: latest ? getMetricStatus("ph", latest.ph) : { label: "-", color: "gray" },
     ammoniaGas: latest ? `${latest.gas.toFixed(2)} ppm` : "-",
-    ammoniaStatus: latest ? (latest.gas > 50 ? "Unsafe" : "Safe") : "-",
+    ammoniaStatus: latest ? getMetricStatus("gas", latest.gas) : { label: "-", color: "gray" },
     freshness: latest?.freshness ?? 0,
     degradationEta: latest ? etaByFreshness(latest.freshness) : "-",
     fishCondition: latest?.condition ?? "-",
@@ -278,25 +277,9 @@ export default function Home() {
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.temperature}
               </span>
-              <span className="mt-1 self-start rounded bg-[#005f98]/10 px-2 py-0.5 text-xs font-medium text-[#005f98]">
-                {metrics.temperatureStatus}
-              </span>
             </div>
           }
-          chart={
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={temperatureData}>
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#005f98"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          }
+          status={metrics.temperatureStatus}
         />
         
         <MetricCard
@@ -308,25 +291,9 @@ export default function Home() {
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ph}
               </span>
-              <span className="mt-1 self-start rounded bg-[#fb5151]/20 px-2 py-0.5 text-xs font-medium text-[#b31b25]">
-                {metrics.phStatus}
-              </span>
             </div>
           }
-          chart={
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={phData}>
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#b31b25"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          }
+          status={metrics.phStatus}
         />
         
         <MetricCard
@@ -338,28 +305,12 @@ export default function Home() {
               <span className="text-4xl font-extrabold text-[#2c2f31]">
                 {metrics.ammoniaGas}
               </span>
-              <span className="mt-1 self-start rounded bg-[#f59e0b]/20 px-2 py-0.5 text-xs font-medium text-[#f59e0b]">
-                {metrics.ammoniaStatus}
-              </span>
             </div>
           }
-          chart={
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={ammoniaData}>
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#f59e0b"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          }
+          status={metrics.ammoniaStatus}
         />
 
-        <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-6 transition-shadow hover:shadow-lg">
+        <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-4 transition-shadow hover:shadow-lg sm:p-6">
           <div className="mb-4 flex items-start justify-between">
             <span className="text-[0.75rem] font-bold tracking-wider uppercase text-[#595c5e]">
               Fish freshness (Fish condition)
@@ -394,7 +345,6 @@ export default function Home() {
             <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">
               Graphs: Temperature
             </h3>
-
           </div>
           <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -424,12 +374,14 @@ export default function Home() {
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
                   width={36}
+                  domain={["dataMin - 1", "dataMax + 1"]}
                 />
                 <Tooltip
                   cursor={{
@@ -454,13 +406,15 @@ export default function Home() {
                   stroke="#005f98"
                   strokeWidth={3}
                   fill="url(#temperatureFill)"
-                  dot={{ r: 3, strokeWidth: 0, fill: "#005f98" }}
+                  dot={{ r: 2.5, strokeWidth: 0, fill: "#005f98" }}
                   activeDot={{
                     r: 5,
                     fill: "#005f98",
                     stroke: "#fff",
                     strokeWidth: 2,
                   }}
+                  isAnimationActive={false}
+                  connectNulls
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -470,7 +424,6 @@ export default function Home() {
         <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
           <div className="mb-5 flex items-center justify-between sm:mb-8">
             <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">Graphs: Ph Level</h3>
-
           </div>
           <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -488,12 +441,14 @@ export default function Home() {
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
                   width={34}
+                  domain={["dataMin - 0.3", "dataMax + 0.3"]}
                 />
                 <Tooltip
                   cursor={{
@@ -514,12 +469,128 @@ export default function Home() {
                   dataKey="value"
                   stroke="#2aa7ff"
                   strokeWidth={3}
-                  dot={{ r: 3, strokeWidth: 0, fill: "#2aa7ff" }}
+                  dot={{ r: 2.5, strokeWidth: 0, fill: "#2aa7ff" }}
                   activeDot={{ r: 5, fill: "#2aa7ff", stroke: "#fff", strokeWidth: 2 }}
+                  isAnimationActive={false}
+                  connectNulls
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
+        </div>
+      </section>
+
+      <section className="mt-2 grid grid-cols-1 gap-3 sm:gap-2">
+        <div className="rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6 lg:p-8">
+          <div className="mb-5 flex items-center justify-between sm:mb-8">
+            <h3 className="text-xl font-bold text-[#2c2f31] sm:text-2xl">Graphs: Ammonia Gas</h3>
+          </div>
+          <div className="relative h-56 w-full rounded-lg bg-[#f5f7f9]/30 p-2 sm:h-64 sm:p-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={ammoniaData}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid
+                  stroke="#abadaf"
+                  strokeOpacity={0.2}
+                  strokeDasharray="3 3"
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  tick={{ fill: "#595c5e", fontSize: 10, fontWeight: 700 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={36}
+                  domain={["dataMin - 5", "dataMax + 5"]}
+                />
+                <Tooltip
+                  cursor={{
+                    stroke: "#f59e0b",
+                    strokeOpacity: 0.35,
+                    strokeWidth: 1,
+                  }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: "#d9dde0",
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ fontWeight: 700 }}
+                  formatter={(value) => [
+                    `${Number(value).toFixed(2)} ppm`,
+                    "Ammonia Gas",
+                  ]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#f59e0b"
+                  strokeWidth={3}
+                  dot={{ r: 2.5, strokeWidth: 0, fill: "#f59e0b" }}
+                  activeDot={{ r: 5, fill: "#f59e0b", stroke: "#fff", strokeWidth: 2 }}
+                  isAnimationActive={false}
+                  connectNulls
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-2 rounded-2xl border border-[#abadaf]/10 bg-white p-4 sm:p-6">
+        <h3 className="mb-4 text-xl font-bold text-[#2c2f31] sm:text-2xl">
+          All Sensors - Real-time Data
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#abadaf]/20 text-[0.7rem] font-bold uppercase tracking-wider text-[#595c5e]">
+                <th className="pb-3 pr-4">Sensor</th>
+                <th className="pb-3 pr-4">Temperature</th>
+                <th className="pb-3 pr-4">pH Level</th>
+                <th className="pb-3 pr-4">Ammonia Gas</th>
+                <th className="pb-3 pr-4">Freshness</th>
+                <th className="pb-3 pr-4">Condition</th>
+                <th className="pb-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allSensorsLatest.map(({ sensorId, latest }) => (
+                <tr key={sensorId} className="border-b border-[#abadaf]/10">
+                  <td className="py-3 pr-4 font-bold text-[#005f98]">
+                    BioChest #{sensorId}
+                  </td>
+                  <td className="py-3 pr-4">{latest.temp.toFixed(2)}°C</td>
+                  <td className="py-3 pr-4">{latest.ph.toFixed(2)}</td>
+                  <td className="py-3 pr-4">{latest.gas.toFixed(2)} ppm</td>
+                  <td className="py-3 pr-4">{latest.freshness.toFixed(1)}%</td>
+                  <td className="py-3 pr-4">{latest.condition}</td>
+                  <td className="py-3">
+                    <span className={`rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${
+                      latest.status === "Stable"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}>
+                      {latest.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {allSensorsLatest.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-sm text-[#595c5e]">
+                    No sensor data available yet. Waiting for data...
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -564,15 +635,22 @@ function MetricCard({
   title,
   icon,
   accent,
+  status,
   value,
-  chart,
 }: {
   title: string;
   icon: string;
   accent: string;
+  status: { label: string; color: string };
   value: ReactNode;
-  chart: ReactNode;
 }) {
+  const statusStyles: Record<string, string> = {
+    green: "bg-[#22c55e]/20 text-[#166534]",
+    yellow: "bg-[#f59e0b]/20 text-[#92400e]",
+    red: "bg-[#ef4444]/20 text-[#991b1b]",
+    gray: "bg-gray-100 text-gray-700",
+  };
+
   return (
     <div className="group relative overflow-hidden rounded-xl border border-[#abadaf]/10 bg-white p-4 transition-shadow hover:shadow-lg sm:p-6">
       <div className="mb-4 flex items-start justify-between">
@@ -582,9 +660,35 @@ function MetricCard({
         <span className={`material-symbols-outlined ${accent}`}>{icon}</span>
       </div>
       <div>{value}</div>
-      <div className="mt-8 h-12 w-full">{chart}</div>
+      <div className="mt-3">
+        <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${statusStyles[status.color] || "bg-gray-100 text-gray-700"}`}>
+          {status.label}
+        </span>
+      </div>
     </div>
   );
+}
+
+function getMetricStatus(
+  metric: string,
+  value: number,
+): { label: string; color: string } {
+  switch (metric) {
+    case "temp":
+      if (value <= 6) return { label: "Aktif", color: "green" };
+      if (value <= 8) return { label: "Peringatan", color: "yellow" };
+      return { label: "Critic", color: "red" };
+    case "ph":
+      if (value >= 6.5 && value <= 6.9) return { label: "Aktif", color: "green" };
+      if (value >= 6.2 && value <= 7.3) return { label: "Peringatan", color: "yellow" };
+      return { label: "Critic", color: "red" };
+    case "gas":
+      if (value <= 20) return { label: "Aktif", color: "green" };
+      if (value <= 45) return { label: "Peringatan", color: "yellow" };
+      return { label: "Critic", color: "red" };
+    default:
+      return { label: "-", color: "gray" };
+  }
 }
 
 function toLabel(isoDate: string): string {
@@ -592,6 +696,7 @@ function toLabel(isoDate: string): string {
   return date.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   });
 }

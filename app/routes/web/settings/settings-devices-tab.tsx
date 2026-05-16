@@ -11,7 +11,19 @@ interface Device {
   lastPing: string | null;
   isSimulationMachine: boolean;
   isActive: boolean;
+  simulationInterval?: number;
 }
+
+const INTERVAL_OPTIONS = [
+  { value: 60, label: '1 menit' },
+  { value: 300, label: '5 menit' },
+  { value: 900, label: '15 menit' },
+  { value: 1800, label: '30 menit' },
+  { value: 3600, label: '1 jam' },
+  { value: 21600, label: '6 jam' },
+  { value: 43200, label: '12 jam' },
+  { value: 86400, label: '24 jam' },
+];
 
 interface DevicesTabProps {
   isAdmin: boolean;
@@ -30,6 +42,7 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
     type: "real",
     lat: "-7.5666",
     lng: "110.8167",
+    simulationInterval: 3600,
   });
 
   useEffect(() => {
@@ -81,6 +94,29 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
     }
   };
 
+  const handleUpdateInterval = async (deviceId: string, interval: number) => {
+    try {
+      const res = await fetch("/api/devices", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: deviceId, simulationInterval: interval }),
+      });
+      if (res.ok) {
+        setDevices((prev) =>
+          prev.map((d) =>
+            d.id === deviceId ? { ...d, simulationInterval: interval } : d
+          )
+        );
+        pushToast("Interval kirim data diubah");
+      } else {
+        pushToast("Gagal mengubah interval");
+      }
+    } catch (err) {
+      console.error(err);
+      pushToast("Terjadi kesalahan sistem");
+    }
+  };
+
   const handleAddDevice = async () => {
     if (!form.id || !form.name) {
       pushToast("ID dan Nama perangkat wajib diisi");
@@ -96,6 +132,7 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
           name: form.name,
           location: form.location || "Unknown",
           isSimulationMachine: form.type === "simulasi",
+          simulationInterval: form.type === "simulasi" ? form.simulationInterval : undefined,
           refLat: parseFloat(form.lat) || 0,
           refLng: parseFloat(form.lng) || 0,
         }),
@@ -104,7 +141,7 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
         const data = await res.json();
         setDevices((prev) => [...prev, data.device]);
         setShowForm(false);
-        setForm({ id: "", name: "", location: "", type: "real", lat: "-7.5666", lng: "110.8167" });
+        setForm({ id: "", name: "", location: "", type: "real", lat: "-7.5666", lng: "110.8167", simulationInterval: 3600 });
         pushToast("Perangkat " + form.name + " berhasil ditambahkan");
       } else {
         const data = await res.json();
@@ -185,6 +222,20 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
                   <option value="simulasi">Simulasi</option>
                 </select>
               </div>
+              {form.type === "simulasi" && (
+                <div>
+                  <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Interval Kirim</label>
+                  <select
+                    value={form.simulationInterval}
+                    onChange={(e) => setForm({ ...form, simulationInterval: parseInt(e.target.value) })}
+                    className="border border-[#E5E9EF] rounded-md px-2.5 py-1.5 text-xs text-[#1A1D23] bg-white w-full cursor-pointer outline-none focus:border-[#2196F3]"
+                  >
+                    {INTERVAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="text-[10px] font-medium text-[#6B7280] block mb-1">Latitude</label>
                 <input
@@ -242,8 +293,23 @@ export function SettingsDevicesTab({ isAdmin }: DevicesTabProps) {
                   {device.location} · Ping terakhir: {device.lastPing ? "2 menit lalu" : "Belum pernah"} · Sensor: Suhu, pH, NH₃, GPS
                 </div>
                 {device.isSimulationMachine ? (
-                  <div className="text-[10px] text-[#6B7280] mt-1">
-                    {device.isActive ? "Data otomatis dari sistem simulasi" : "Perangkat nonaktif"}
+                  <div className="flex items-center gap-2 mt-1">
+                    {device.isActive ? (
+                      <>
+                        <span className="text-[10px] text-[#6B7280]">Kirim setiap</span>
+                        <select
+                          value={device.simulationInterval || 3600}
+                          onChange={(e) => handleUpdateInterval(device.id, parseInt(e.target.value))}
+                          className="border border-[#E5E9EF] rounded-md px-1.5 py-0.5 text-[10px] text-[#1A1D23] bg-white cursor-pointer outline-none focus:border-[#2196F3]"
+                        >
+                          {INTERVAL_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-[#9E9E9E]">Perangkat nonaktif</span>
+                    )}
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 mt-1">
