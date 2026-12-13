@@ -33,10 +33,21 @@ export async function runSimulationTick(): Promise<void> {
   if (devices.length === 0) return;
 
   const now = Date.now();
+  const prisma = getPrisma();
 
   for (const device of devices) {
     const intervalMs = (device.simulationInterval || 3600) * 1000;
-    const lastRun = lastRunMap.get(device.id) || 0;
+    let lastRun = lastRunMap.get(device.id);
+
+    if (lastRun === undefined) {
+      const lastEntry = await prisma.telemetryHistory.findFirst({
+        where: { sensorId: device.id },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      lastRun = lastEntry ? lastEntry.createdAt.getTime() : 0;
+      lastRunMap.set(device.id, lastRun);
+    }
 
     if (now - lastRun < intervalMs) continue;
 

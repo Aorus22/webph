@@ -68,14 +68,17 @@ export default function AlertsPage() {
     });
   }, [initialAlerts, filter, showSimulation, simSensors]);
 
-  const counts = useMemo(() => ({
-    all: initialAlerts.length,
-    active: initialAlerts.filter(a => !a.resolved).length,
-    crit: initialAlerts.filter(a => a.severity === 'CRITICAL' && !a.resolved).length,
-    warn: initialAlerts.filter(a => a.severity === 'WARNING' && !a.resolved).length,
-    info: initialAlerts.filter(a => a.severity === 'INFO' && !a.resolved).length,
-    resolved: initialAlerts.filter(a => a.resolved).length
-  }), [initialAlerts]);
+  const counts = useMemo(() => {
+    const base = showSimulation ? initialAlerts : initialAlerts.filter(a => !simSensors.includes(a.sensorId));
+    return {
+      all: base.length,
+      active: base.filter(a => !a.resolved).length,
+      crit: base.filter(a => a.severity === 'CRITICAL' && !a.resolved).length,
+      warn: base.filter(a => a.severity === 'WARNING' && !a.resolved).length,
+      info: base.filter(a => a.severity === 'INFO' && !a.resolved).length,
+      resolved: base.filter(a => a.resolved).length
+    };
+  }, [initialAlerts, showSimulation, simSensors]);
 
   const handleResolve = async (id: string) => {
     setIsResolving(id);
